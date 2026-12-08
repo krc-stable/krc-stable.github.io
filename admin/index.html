@@ -112,7 +112,9 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .atabs small{opacity:.7;font-size:12px;margin-left:4px}
 .pill{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:#f3d9cf;color:var(--mar)}.pill.good{background:#d7f5df;color:#14612c}
 .iss{margin:4px 0 0;padding-left:18px;font-size:15px}.iss li{margin:3px 0}.miss{font-size:14px;color:var(--mut);margin:2px 0 0}
-.issrow{grid-template-columns:90px 1fr auto auto!important;margin-top:8px;align-items:center}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
+.issrow{grid-template-columns:76px 1fr auto!important;margin-top:10px;align-items:center;row-gap:6px!important;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.issrow select{grid-column:2/4}.issrow .fx{grid-column:1/3}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
+.issrow .other{grid-column:1/-1}.issrow select.in{padding-right:8px;font-size:15px}
 .fx{display:flex;gap:6px;align-items:center;font-size:14px}.fx input{width:22px;height:22px;accent-color:var(--mar)}
 .asearch{margin:12px 0 0;height:50px;font-size:17px}
 .alert{display:block;margin:0 0 12px;background:#FFD54A;color:#3d2a00;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
@@ -146,6 +148,8 @@ const CHECK = [
   ['Boxes', [['size', 'Boxes at least 3 × 3 m'], ['dmg', 'No damage or sharp edges'], ['clean', 'Cleaned and disinfected'], ['bed', 'Bedding in'], ['water', 'Drinking water in every box'], ['air', 'Good air flow'], ['light', 'Lights working']]],
   ['Security', [['guard', 'Steward or guard 24 hours'], ['access', 'Entry controlled'], ['cctv', 'CCTV working']]],
   ['Health', [['dis', 'Disinfectant at entrances'], ['iso', 'Isolation box ready'], ['sharps', 'Needle bin'], ['bins', 'Rubbish bins'], ['board', 'Notice board with vet, farrier and stable manager numbers']]]];
+const PROBS = ['Door broken', 'Door lock broken', 'Water drinker broken', 'No water', 'Feeder broken', 'Light not working', 'Socket or cable unsafe', 'Wall or partition damaged', 'Nail or sharp edge', 'Floor or mat damaged', 'Roof leaking', 'No bedding', 'Box dirty', 'Bad smell or flies'];
+function fullBox(v) { v = String(v || '').toUpperCase().replace(/\s/g, ''); if (/^\d+$/.test(v) && cu && cu !== 'sum') { const B = barnBy(cu.split(':')[0]); if (B) return B.pre + v; } return v; }
 const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box']];
 const SHORT = { iso: 'Isolation', med: 'Testing', vet: 'Vet', far: 'Farrier' };
 function unitOf(box) { const p = parseBox(box); if (!p) return null; const B = barnBy(p.b); return B.type === 'rows' || B.sections.length < 2 ? B.id : B.id + ':' + secOf(p.b, p.n); }
@@ -162,11 +166,12 @@ function tick(k, v) { D.checks = D.checks || {}; const C = D.checks[cu] = D.chec
 document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c && ADMIN()) { tick(c, e.target.checked); const y = scrollY; adminView(); scrollTo(0, y); } });
 document.addEventListener('input', e => { const d = e.target.dataset || {}; if (!ADMIN()) return;
   if (d.cn) tick('_n', e.target.value);
-  else if (d.i) { const [f, ix] = d.i.split('.'); D.issues[+ix][f] = f === 'box' ? e.target.value.toUpperCase().replace(/\s/g, '') : e.target.value; D.issues[+ix].t = Date.now(); autoSave(1500); }
+  else if (d.i) { const [f, ix] = d.i.split('.'); D.issues[+ix][f] = f === 'box' ? fullBox(e.target.value) : e.target.value; D.issues[+ix].t = Date.now(); autoSave(1500); }
   else if (d.sp) { D.special[d.sp] = e.target.value.toUpperCase().replace(/\s/g, ''); autoSave(1500); } });
 document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!ADMIN()) return;
   if (d.fx) { D.issues[+d.fx].fixed = e.target.checked; autoSave(300); const y = scrollY; adminView(); scrollTo(0, y); }
-  else if (d.i && d.i.startsWith('box')) e.target.style.borderColor = e.target.value && !parseBox(e.target.value) ? '#b3261e' : ''; });
+  else if (d.i && d.i.startsWith('box')) { const v = fullBox(e.target.value); e.target.value = v; D.issues[+d.i.split('.')[1]].box = v; e.target.style.borderColor = v && !parseBox(v) ? '#b3261e' : ''; }
+  else if (d.is) { const i = D.issues[+d.is]; if (e.target.value === '__o') { i.other = true; i.text = ''; } else { i.other = false; i.text = e.target.value; } i.t = Date.now(); autoSave(400); const y = scrollY; adminView(); scrollTo(0, y); if (i.other) { const o = document.querySelector(`[data-i="text.${d.is}"]`); if (o) o.focus(); } } });
 const SBURL = 'https://fhehqvsitkvkfircbjok.supabase.co', SBKEY = 'sb_publishable_BoVKwBr7i2o_wwKxsr7xMQ_S_Gg8b07', ROW = 'kwt2027', SITE = 'https://krc-stable.github.io/';
 const WANTADMIN = () => !!window.ADMIN_PAGE;
 const ADMIN = () => WANTADMIN() && OWNER;
@@ -310,8 +315,8 @@ function adminView() {
     } else {
     const mineI = D.issues.map((i, ix) => [i, ix]).filter(([i]) => unitOf(i.box) === cu || (!i.box && i.u === cu));
     body = chips + `
-      <div class="card"><h2 style="font-size:26px">Box problems</h2><p class="note">Box number and what is wrong, like door broken.</p>
-      ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" value="${esc(i.box)}" placeholder="Box" aria-label="Box" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><input class="in" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Problem" aria-label="Problem"><label class="fx"><input type="checkbox" data-fx="${ix}" ${i.fixed ? 'checked' : ''}>Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button></div>`).join('')}
+      <div class="card"><h2 style="font-size:26px">Box problems</h2><p class="note">Type the box number, then choose the problem.</p>
+      ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" inputmode="numeric" value="${esc(i.box)}" placeholder="Box no." aria-label="Box number" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><select class="in" data-is="${ix}" aria-label="Problem"><option value="" ${i.text ? '' : 'selected'} disabled>Choose problem</option>${PROBS.map(t => `<option ${i.text === t && !i.other ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="__o" ${i.other ? 'selected' : ''}>Other…</option></select><label class="fx"><input type="checkbox" data-fx="${ix}" ${i.fixed ? 'checked' : ''}>Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button>${i.other ? `<input class="in other" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Write the problem" aria-label="Problem">` : ''}</div>`).join('')}
       <div class="share"><button class="btn sm" data-a="addI">Add problem</button></div></div>
       <div class="card" style="margin-top:14px">${CHECK.map(([g, items]) => `<h3 class="cg">${esc(g)}</h3>` + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
       <label class="lbl" style="margin-top:14px">Notes<textarea class="in" data-cn="1" style="min-height:80px">${esc(C._n || '')}</textarea></label>
