@@ -113,6 +113,7 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .issrow{grid-template-columns:76px 1fr auto!important;margin-top:10px;align-items:center;row-gap:6px!important;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .issrow select{grid-column:2/4}.issrow .fx{grid-column:1/3}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
 .issrow .other{grid-column:1/-1}.issrow select.in{padding-right:8px;font-size:15px}
+.done{margin-top:14px}.done summary{cursor:pointer;font-weight:700;color:var(--mut)}.lnk{border:0;background:none;color:var(--mar);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer}
 .fx{display:flex;gap:6px;align-items:center;font-size:14px}.fx input{width:22px;height:22px;accent-color:var(--mar)}
 .asearch{margin:12px 0 0;height:50px;font-size:17px}
 .alert{display:block;margin:0 0 12px;background:#FFD54A;color:#3d2a00;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
@@ -155,11 +156,20 @@ function filt() { const q = norm(aq), rows = document.querySelectorAll('.rrow[da
   rows.forEach(el => { const ok = !q || el.dataset.s.includes(q) || el.dataset.s.replace(/ /g, '').includes(q.replace(/ /g, '')); el.style.display = ok ? '' : 'none'; if (ok) n++; });
   const c = $('aqn'); if (c) c.textContent = q ? (n ? n + ' found' : 'Not found') : ''; }
 document.addEventListener('input', e => { if (e.target.id === 'aq') { aq = e.target.value; filt(); } });
-const CHECK = [
-  ['Fire and safety', [['ext', 'Fire extinguishers in place and in date'], ['smoke', 'No smoking signs up'], ['exit', 'Emergency exits clear, doors open from inside'], ['evac', 'Evacuation plan and assembly point posted'], ['aid', 'First aid box'], ['elec', 'Cables, fans and sockets safe, no cooking'], ['aisle', 'Aisles clear']]],
-  ['Boxes', [['size', 'Boxes at least 3 × 3 m'], ['dmg', 'No damage or sharp edges'], ['clean', 'Cleaned and disinfected'], ['bed', 'Bedding in'], ['water', 'Drinking water in every box'], ['air', 'Good air flow'], ['light', 'Lights working']]],
-  ['Security', [['guard', 'Steward or guard 24 hours'], ['access', 'Entry controlled'], ['cctv', 'CCTV working']]],
-  ['Health', [['dis', 'Disinfectant at entrances'], ['iso', 'Isolation box ready'], ['sharps', 'Needle bin'], ['bins', 'Rubbish bins'], ['board', 'Notice board with vet, farrier and stable manager numbers']]]];
+const CHECK = [['', [['ext', 'Fire extinguishers'], ['smoke', 'No smoking signs'], ['exit', 'Emergency exits clear'], ['aid', 'First aid box'], ['water', 'Water in every box'], ['clean', 'Boxes clean, bedding in'], ['elec', 'Lights and cables safe'], ['guard', 'Guard or steward'], ['dis', 'Disinfectant at the entrance'], ['bins', 'Rubbish bins']]]];
+const when = t => t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+function reportHtml() {
+  const U = units(), T = CHECK.reduce((a, g) => a + g[1].length, 0), I = (D.issues || []).filter(i => i.box || i.text), e = D.event;
+  const row = i => `<tr><td>${esc(i.box || '—')}</td><td>${esc(unitName(unitOf(i.box)) || '')}</td><td>${esc(i.text)}</td><td>${when(i.t)}</td><td>${i.fixed ? when(i.ft) : '<b>Still open</b>'}</td></tr>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stables report — ${esc(e.name)}</title>
+  <style>body{font:14px/1.45 -apple-system,Segoe UI,Arial,sans-serif;margin:28px;color:#181715}h1{font-size:24px;margin:0}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #6c1515;padding-bottom:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6ece6}.m{color:#666}<\/style></head><body>
+  <h1>Stables report</h1><p class="m">${esc(e.name)} · ${esc(e.dates)} · ${esc(e.venue)}<br>Made ${when(Date.now())}</p>
+  <h2>Box problems (${I.length})</h2>${I.length ? `<table><tr><th>Box</th><th>Barn</th><th>Problem</th><th>Reported</th><th>Fixed</th></tr>${I.map(row).join('')}</table>` : '<p>No problems.</p>'}
+  <h2>Checklist</h2><table><tr><th>Barn</th><th>Done</th><th>Not checked</th><th>Notes</th></tr>${U.map(u => { const C = (D.checks || {})[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]);
+    return `<tr><td>${esc(u.n)}</td><td>${T - miss.length}/${T}</td><td>${miss.map(i => esc(i[1])).join(', ') || 'All good'}</td><td>${esc(C._n || '')}</td></tr>`; }).join('')}</table>
+  <h2>Special boxes</h2><p>${SPECIAL.map(([k, t]) => esc(t) + ': ' + esc((D.special || {})[k] || '—')).join('<br>')}</p>
+  <script>addEventListener('load', () => setTimeout(() => print(), 300))<\/script></body></html>`;
+}
 const PROBS = ['Door broken', 'Door lock broken', 'Water drinker broken', 'No water', 'Feeder broken', 'Light not working', 'Socket or cable unsafe', 'Wall or partition damaged', 'Nail or sharp edge', 'Floor or mat damaged', 'Roof leaking', 'No bedding', 'Box dirty', 'Bad smell or flies'];
 function fullBox(v) { v = String(v || '').toUpperCase().replace(/\s/g, ''); if (/^\d+$/.test(v) && cu && cu !== 'sum') { const B = barnBy(cu.split(':')[0]); if (B) return B.pre + v; } return v; }
 const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box']];
@@ -181,7 +191,7 @@ document.addEventListener('input', e => { const d = e.target.dataset || {}; if (
   else if (d.i) { const [f, ix] = d.i.split('.'); D.issues[+ix][f] = f === 'box' ? fullBox(e.target.value) : e.target.value; D.issues[+ix].t = Date.now(); autoSave(1500); }
   else if (d.sp) { D.special[d.sp] = e.target.value.toUpperCase().replace(/\s/g, ''); autoSave(1500); } });
 document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!ADMIN()) return;
-  if (d.fx) { D.issues[+d.fx].fixed = e.target.checked; autoSave(300); const y = scrollY; adminView(); scrollTo(0, y); }
+  if (d.fx) { D.issues[+d.fx].fixed = e.target.checked; D.issues[+d.fx].ft = Date.now(); autoSave(300); const y = scrollY; adminView(); scrollTo(0, y); }
   else if (d.i && d.i.startsWith('box')) { const v = fullBox(e.target.value); e.target.value = v; D.issues[+d.i.split('.')[1]].box = v; e.target.style.borderColor = v && !parseBox(v) ? '#b3261e' : ''; }
   else if (d.is) { const i = D.issues[+d.is]; if (e.target.value === '__o') { i.other = true; i.text = ''; } else { i.other = false; i.text = e.target.value; } i.t = Date.now(); autoSave(400); const y = scrollY; adminView(); scrollTo(0, y); if (i.other) { const o = document.querySelector(`[data-i="text.${d.is}"]`); if (o) o.focus(); } } });
 const SBURL = 'https://fhehqvsitkvkfircbjok.supabase.co', SBKEY = 'sb_publishable_BoVKwBr7i2o_wwKxsr7xMQ_S_Gg8b07', ROW = 'kwt2027', SITE = 'https://krc-stable.github.io/';
@@ -323,14 +333,16 @@ function adminView() {
             ${miss.length ? `<p class="lbl" style="margin-top:8px">Not checked</p><p class="miss">${miss.map(i => esc(i[1])).join(' · ')}</p>` : ''}
             ${C._n ? `<p class="lbl" style="margin-top:8px">Notes</p><p class="miss">${esc(C._n)}</p>` : ''}
             <div class="share"><button class="btn sm ghost" data-a="cu" data-u="${esc(u.k)}">Open</button></div></div>`; }).join('')}
+        <div class="card" style="margin-top:14px"><h2 style="font-size:26px">Report</h2><p class="note">${D.issues.filter(i => i.fixed).length} fixed · ${openAll().length} open. Save it at the end of the show.</p><div class="share"><button class="btn sm" data-a="report">Save report</button></div></div>
         ${loose.length ? `<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Problems with a wrong box number</h3><ul class="iss">${loose.map(i => `<li><b>${esc(i.box || '—')}</b> ${esc(i.text)}</li>`).join('')}</ul></div>` : ''}`;
     } else {
-    const mineI = D.issues.map((i, ix) => [i, ix]).filter(([i]) => unitOf(i.box) === cu || (!i.box && i.u === cu));
+    const allI = D.issues.map((i, ix) => [i, ix]).filter(([i]) => unitOf(i.box) === cu || (!i.box && i.u === cu)), mineI = allI.filter(([i]) => !i.fixed), doneI = allI.filter(([i]) => i.fixed);
     body = chips + `
       <div class="card"><h2 style="font-size:26px">Box problems</h2><p class="note">Type the box number, then choose the problem.</p>
-      ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" inputmode="numeric" value="${esc(i.box)}" placeholder="Box no." aria-label="Box number" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><select class="in" data-is="${ix}" aria-label="Problem"><option value="" ${i.text ? '' : 'selected'} disabled>Choose problem</option>${PROBS.map(t => `<option ${i.text === t && !i.other ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="__o" ${i.other ? 'selected' : ''}>Other…</option></select><label class="fx"><input type="checkbox" data-fx="${ix}" ${i.fixed ? 'checked' : ''}>Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button>${i.other ? `<input class="in other" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Write the problem" aria-label="Problem">` : ''}</div>`).join('')}
-      <div class="share"><button class="btn sm" data-a="addI">Add problem</button></div></div>
-      <div class="card" style="margin-top:14px">${CHECK.map(([g, items]) => `<h3 class="cg">${esc(g)}</h3>` + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
+      ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" inputmode="numeric" value="${esc(i.box)}" placeholder="Box no." aria-label="Box number" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><select class="in" data-is="${ix}" aria-label="Problem"><option value="" ${i.text ? '' : 'selected'} disabled>Choose problem</option>${PROBS.map(t => `<option ${i.text === t && !i.other ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="__o" ${i.other ? 'selected' : ''}>Other…</option></select><label class="fx"><input type="checkbox" data-fx="${ix}">Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button>${i.other ? `<input class="in other" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Write the problem" aria-label="Problem">` : ''}</div>`).join('')}
+      <div class="share"><button class="btn sm" data-a="addI">Add problem</button></div>
+      ${doneI.length ? `<details class="done"><summary>Fixed (${doneI.length})</summary><ul class="iss">${doneI.map(([i, ix]) => `<li><b>${esc(i.box)}</b> ${esc(i.text)} <small>· fixed ${when(i.ft)}</small> <button class="lnk" data-a="unfix" data-i2="${ix}">Undo</button></li>`).join('')}</ul></details>` : ''}</div>
+      <div class="card" style="margin-top:14px">${CHECK.map(([g, items]) => (g ? `<h3 class="cg">${esc(g)}</h3>` : '') + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
       <label class="lbl" style="margin-top:14px">Notes<textarea class="in" data-cn="1" style="min-height:80px">${esc(C._n || '')}</textarea></label>
       <p class="note">${C._t ? 'Last checked ' + new Date(C._t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Ticks save by themselves.</p>
       <div class="share"><button class="btn sm ghost" data-a="cclear">Clear this barn</button></div></div>`;
@@ -423,6 +435,8 @@ document.addEventListener('click', async e => {
     $('npok').textContent = error ? (/reauth|recent/i.test(error.message) ? 'Sign out, sign in again with the email link, then set the password.' : 'Could not save: ' + error.message) : 'Password saved. Next time sign in with your email and this password.'; }
   else if (a === 'cu') { cu = t.dataset.u; adminView(); scrollTo(0, y); }
   else if (a === 'club') { aq = t.dataset.c; const q = $('aq'); if (q) { q.value = aq; } filt(); }
+  else if (a === 'unfix') { const i = D.issues[+t.dataset.i2]; i.fixed = false; delete i.ft; adminView(); scrollTo(0, y); autoSave(300); }
+  else if (a === 'report') { const w = window.open(URL.createObjectURL(new Blob([reportHtml()], { type: 'text/html' })), '_blank'); if (!w) toast('Allow pop-ups to save the report.'); }
   else if (a === 'goProb') { atab = 'check'; cu = 'sum'; adminView(); scrollTo(0, 0); }
   else if (a === 'sendProb') { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(probText()); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
