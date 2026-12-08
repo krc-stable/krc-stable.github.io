@@ -244,7 +244,8 @@ function adminView() {
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
     <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
     <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
-    <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. <button class="btn sm ghost" data-a="out">Sign out</button></p></div></main></div>`;
+    <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p></div></main></div>`;
+  if (SB) SB.auth.getSession().then(({ data }) => { const e = $('me'); if (e) e.textContent = data && data.session ? data.session.user.email : 'nobody'; });
 }
 function setF(path, v) {
   const p = path.split('.');
@@ -317,10 +318,11 @@ document.addEventListener('click', async e => {
   else if (a === 'out') { await SB.auth.signOut(); OWNER = false; render(); }
   else if (a === 'save') {
     t.textContent = 'Saving…';
-    const { data, error } = await SB.from('stables_site').update({ data: D, updated_at: new Date().toISOString() }).eq('id', ROW).select('id');
-    if (error) toast('Could not save now. Try again.');
-    else if (!data || !data.length) toast('This account cannot change the stables.');
-    else { dirty = false; toast('Saved. Riders see it now.'); }
+    const { data: ss } = await SB.auth.getSession();
+    if (!ss || !ss.session) { OWNER = false; toast('Sign in again to save.'); render(); return; }
+    const { error } = await SB.rpc('stables_save', { p_id: ROW, p_data: D });
+    if (!error) { dirty = false; toast('Saved. Riders see it now.'); }
+    else { const m = String(error.message || ''); toast(/not_admin/.test(m) ? 'This account cannot change the stables.' : /not_signed_in|JWT/i.test(m) ? 'Sign in again to save.' : 'Could not save: ' + m); }
     adminView();
   }
 });
