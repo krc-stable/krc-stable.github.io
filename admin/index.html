@@ -122,6 +122,8 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .clubs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .club{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer;color:inherit}
 .club b{font-size:16px}.club span{font-size:13px;color:var(--mut)}
+.hrow{grid-template-columns:1fr 1fr auto!important}.hrow>input{grid-column:1/-1}
+.hrow select.in{font-size:15px;padding-right:6px}
 </style>
 </head>
 <body>
@@ -135,6 +137,18 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
 let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '';
+function boxSel(ri, hi, h, O) {
+  const p = parseBox(h.box), b = p ? p.b : (h.bp || ''), B = b && barnBy(b);
+  let nums = '';
+  if (B) { const sec = n => secOf(b, n); for (let n = 1; n <= lastNum(B); n++) { const o = O[b + n], own = p && p.n === n, s = sec(n);
+    nums += `<option value="${n}" ${own ? 'selected' : ''} ${o && !own ? 'disabled' : ''}>${n}${s ? ' · ' + esc(s) : ''}${o && !own ? ' — ' + esc(o[0].split(' · ')[0]) : ''}</option>`; } }
+  return `<select class="in" data-hb="${ri}.${hi}" aria-label="Barn"><option value="" ${b ? '' : 'selected'}>Barn</option>${D.barns.map(x => `<option value="${esc(x.id)}" ${x.id === b ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`
+    + `<select class="in" data-hn="${ri}.${hi}" aria-label="Box number" ${B ? '' : 'disabled'}><option value="" ${p ? '' : 'selected'}>Box</option>${nums}</select>`;
+}
+document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!ADMIN() || !(d.hb || d.hn)) return;
+  const [ri, hi] = (d.hb || d.hn).split('.').map(Number), h = D.riders[ri].horses[hi];
+  if (d.hb) { h.bp = e.target.value; h.box = ''; } else { const b = parseBox(h.box) ? parseBox(h.box).b : h.bp; h.box = e.target.value ? lab(b, +e.target.value) : ''; }
+  dirty = true; const y = scrollY; adminView(); scrollTo(0, y); });
 function clubCounts() { const m = {}; D.riders.forEach(r => { const c = (r.club || '').trim(); const e = m[c] = m[c] || [c, 0, 0]; e[1] += r.horses.filter(h => h.name || h.box).length; e[2]++; }); return Object.values(m).sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || b[1] - a[1]); }
 const openAll = () => (D.issues || []).filter(i => !i.fixed && (i.box || i.text));
 const unitName = k => { const u = units().find(u => u.k === k); return u ? u.n : ''; };
@@ -279,11 +293,11 @@ function adminView() {
       <input class="in asearch" id="aq" type="search" value="${esc(aq)}" placeholder="Search rider, horse or box" aria-label="Search riders" autocomplete="off"><p class="note" id="aqn"></p>
       <div class="clubs">${clubCounts().map(([c, h, r]) => `<button class="club" data-a="club" data-c="${esc(c)}"><b>${esc(c || 'No club')}</b><span>${h} ${h === 1 ? 'horse' : 'horses'} · ${r} ${r === 1 ? 'rider' : 'riders'}</span></button>`).join('')}</div>
       <datalist id="clubl">${[...new Set(['KRClub', 'KRC', 'SEC'].concat(D.riders.map(r => r.club).filter(Boolean)))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-      <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken. Box is written like ${esc(D.barns.map(b => b.pre + '1').join(', '))}.</p>
+      <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken.</p>
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
       <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" list="clubl" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
-        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name"><input class="in" data-f="h.${ri}.${hi}.box" value="${esc(h.box)}" placeholder="Box" aria-label="Box" style="${bad ? 'border-color:#b3261e' : ''}"><button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
+        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         <div class="g2"><span class="hint" style="font-size:14px">Tack room box</span><input class="in" data-f="r.${ri}.tack" value="${esc(r.tack)}" placeholder="Optional" aria-label="Tack room box"><span></span></div>
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
       <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Paste a list</h2><p class="note">One horse per line: rider, horse, box. Club and country can follow. Riders with the same name are joined.</p>
@@ -375,7 +389,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'paste') { pasteTxt = e.target.value; return; }
   const f = e.target.dataset && e.target.dataset.f; if (f) setF(f, e.target.value);
 });
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN()) { const y = scrollY; adminView(); scrollTo(0, y); } });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN() && /(box|tack|rows|per|start|pre)$/.test(e.target.dataset.f)) { const y = scrollY; adminView(); scrollTo(0, y); } });
 document.addEventListener('submit', async e => { if (e.target.id === 'login') { e.preventDefault(); $('lerr').textContent = 'Signing in…';
   const { error } = await SB.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
   if (error) { $('lerr').textContent = /confirm/i.test(error.message) ? 'This email is not confirmed yet.' : 'Email or password is wrong. Try Email me a sign-in link.'; return; } OWNER = true; render(); return; } });
