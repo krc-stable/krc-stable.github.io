@@ -115,6 +115,11 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .issrow{grid-template-columns:90px 1fr auto auto!important;margin-top:8px;align-items:center}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
 .fx{display:flex;gap:6px;align-items:center;font-size:14px}.fx input{width:22px;height:22px;accent-color:var(--mar)}
 .asearch{margin:12px 0 0;height:50px;font-size:17px}
+.alert{display:block;margin:0 0 12px;background:#FFD54A;color:#3d2a00;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.probs{border:2px solid #FFD54A}.iss small{color:var(--mut)}
+.clubs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.club{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer;color:inherit}
+.club b{font-size:16px}.club span{font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -128,6 +133,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
 let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '';
+function clubCounts() { const m = {}; D.riders.forEach(r => { const c = (r.club || '').trim(); const e = m[c] = m[c] || [c, 0, 0]; e[1] += r.horses.filter(h => h.name || h.box).length; e[2]++; }); return Object.values(m).sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || b[1] - a[1]); }
+const openAll = () => (D.issues || []).filter(i => !i.fixed && (i.box || i.text));
+const unitName = k => { const u = units().find(u => u.k === k); return u ? u.n : ''; };
+function probText() { return ['Stable problems — ' + D.event.name, ''].concat(openAll().map(i => '• ' + (i.box || '—') + (unitOf(i.box) ? ' (' + unitName(unitOf(i.box)) + ')' : '') + ': ' + i.text)).join('\n'); }
 function filt() { const q = norm(aq), rows = document.querySelectorAll('.rrow[data-s]'); if (!rows.length) return; let n = 0;
   rows.forEach(el => { const ok = !q || el.dataset.s.includes(q) || el.dataset.s.replace(/ /g, '').includes(q.replace(/ /g, '')); el.style.display = ok ? '' : 'none'; if (ok) n++; });
   const c = $('aqn'); if (c) c.textContent = q ? (n ? n + ' found' : 'Not found') : ''; }
@@ -263,10 +272,12 @@ function adminView() {
   if (atab === 'riders') {
     body = `<div class="card"><div class="abar"><h2 style="font-size:26px">Riders and horses</h2><button class="btn sm" data-a="addR">Add rider</button></div>
       <input class="in asearch" id="aq" type="search" value="${esc(aq)}" placeholder="Search rider, horse or box" aria-label="Search riders" autocomplete="off"><p class="note" id="aqn"></p>
+      <div class="clubs">${clubCounts().map(([c, h, r]) => `<button class="club" data-a="club" data-c="${esc(c)}"><b>${esc(c || 'No club')}</b><span>${h} ${h === 1 ? 'horse' : 'horses'} · ${r} ${r === 1 ? 'rider' : 'riders'}</span></button>`).join('')}</div>
+      <datalist id="clubl">${[...new Set(['KRClub', 'KRC', 'SEC'].concat(D.riders.map(r => r.club).filter(Boolean)))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken. Box is written like ${esc(D.barns.map(b => b.pre + '1').join(', '))}.</p>
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
-      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
+      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" list="clubl" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
         ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name"><input class="in" data-f="h.${ri}.${hi}.box" value="${esc(h.box)}" placeholder="Box" aria-label="Box" style="${bad ? 'border-color:#b3261e' : ''}"><button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         <div class="g2"><span class="hint" style="font-size:14px">Tack room box</span><input class="in" data-f="r.${ri}.tack" value="${esc(r.tack)}" placeholder="Optional" aria-label="Tack room box"><span></span></div>
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
@@ -285,7 +296,9 @@ function adminView() {
     const chips = `<div class="atabs"><button class="${cu === 'sum' ? 'on' : ''}" data-a="cu" data-u="sum">Summary</button>${U.map(u => `<button class="${u.k === cu ? 'on' : ''}" data-a="cu" data-u="${esc(u.k)}">${esc(u.n)} <small>${done(u.k)}/${T}${openI(u.k).length ? ' · ' + openI(u.k).length + ' ⚠' : ''}</small></button>`).join('')}</div>`;
     if (cu === 'sum') {
       const loose = D.issues.filter(i => !i.fixed && !unitOf(i.box));
-      body = chips + `<div class="card"><h2 style="font-size:26px">Special boxes</h2><p class="note">Write the box number, like C-88.</p>
+      const OA = openAll();
+      body = chips + (OA.length ? `<div class="card probs"><h2 style="font-size:26px">Open problems</h2><ul class="iss">${OA.map(i => `<li><b>${esc(i.box || '—')}</b> ${esc(i.text)}${unitOf(i.box) ? ` <small>· ${esc(unitName(unitOf(i.box)))}</small>` : ''}</li>`).join('')}</ul>
+        <div class="share"><button class="btn sm" data-a="sendProb">Send list on WhatsApp</button></div></div>` : `<div class="card"><p class="pill good" style="display:inline-block">No open problems</p></div>`) + `<div class="card" style="margin-top:14px"><h2 style="font-size:26px">Special boxes</h2><p class="note">Write the box number, like C-88.</p>
         <div class="kv" style="margin-top:10px">${SPECIAL.map(([k, t]) => `<label class="lbl">${esc(t)}<input class="in" data-sp="${k}" value="${esc(D.special[k] || '')}" placeholder="Box" style="${D.special[k] && !parseBox(D.special[k]) ? 'border-color:#b3261e' : ''}"></label>`).join('')}</div></div>
         ${U.map(u => { const C = D.checks[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]), oi = openI(u.k);
           return `<div class="card sum" style="margin-top:14px"><div class="abar"><h3 style="font-size:22px">${esc(u.n)}</h3><span class="pill ${miss.length || oi.length ? '' : 'good'}">${done(u.k)}/${T}${miss.length || oi.length ? '' : ' ✓ All good'}</span></div>
@@ -314,7 +327,7 @@ function adminView() {
     </div>`;
   }
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
-    <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
+    ${openAll().length ? `<button class="alert" data-a="goProb">⚠ ${openAll().length} open ${openAll().length === 1 ? 'problem' : 'problems'}</button>` : ''}<div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
     <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['check', 'Checklist'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
     <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p><div class="card kv" style="margin-top:14px"><h3 style="font-size:22px">Your password</h3><p class="note">Set a password so you can sign in without an email link.</p><label class="lbl">New password, at least 8 characters<input class="in" id="np" type="password" autocomplete="new-password"></label><div class="share"><button class="btn sm" data-a="setpw">Save password</button></div><p class="note" id="npok" aria-live="polite"></p></div><p></p></div></main></div>`;
   filt();
@@ -392,6 +405,9 @@ document.addEventListener('click', async e => {
     const { error } = await SB.auth.updateUser({ password: pw }); $('np').value = '';
     $('npok').textContent = error ? (/reauth|recent/i.test(error.message) ? 'Sign out, sign in again with the email link, then set the password.' : 'Could not save: ' + error.message) : 'Password saved. Next time sign in with your email and this password.'; }
   else if (a === 'cu') { cu = t.dataset.u; adminView(); scrollTo(0, y); }
+  else if (a === 'club') { aq = t.dataset.c; const q = $('aq'); if (q) { q.value = aq; } filt(); }
+  else if (a === 'goProb') { atab = 'check'; cu = 'sum'; adminView(); scrollTo(0, 0); }
+  else if (a === 'sendProb') { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(probText()); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
   else if (a === 'delI') { D.issues.splice(+t.dataset.i2, 1); adminView(); scrollTo(0, y); autoSave(300); }
   else if (a === 'cclear') { if (D.checks) delete D.checks[cu]; dirty = true; adminView(); scrollTo(0, y); saveAll(true); }
