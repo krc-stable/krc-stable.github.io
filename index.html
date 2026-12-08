@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Show Stables</title>
+<title>Kuwait International Show Jumping · Stables</title>
 <meta name="claude:search" content="Stable guide for an international show jumping event. Riders search their name, horse or box number and see their barn and boxes lit up on an aerial map and barn plan, then send requests to the stable manager on WhatsApp. An organiser view edits barns, riders, horses and boxes and saves them for everyone.">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="css">
@@ -114,9 +114,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
-let OWNER = false, WHO = false;
-const ADMIN = () => location.hash === '#admin' && OWNER;
-const WANTADMIN = () => location.hash === '#admin';
+let OWNER = false, WHO = false, SB = null;
+const SBURL = 'https://fhehqvsitkvkfircbjok.supabase.co', SBKEY = 'sb_publishable_BoVKwBr7i2o_wwKxsr7xMQ_S_Gg8b07', ROW = 'kwt2027', SITE = 'https://krc-stable.github.io/';
+const WANTADMIN = () => !!window.ADMIN_PAGE;
+const ADMIN = () => WANTADMIN() && OWNER;
 let cur = null, barn = null, kind = null, ART = null, dirty = false, atab = 'riders', pasteTxt = '';
 
 /* ---------- boxes ---------- */
@@ -170,7 +171,7 @@ function plan(B) {
 
 /* ---------- rider view ---------- */
 function riderView() {
-  document.title = 'Show Stables';
+  document.title = D.event.name + ' · Stables';
   const lit = cur ? usedBarns(cur) : [];
   if (!barn || !barnBy(barn)) barn = lit[0] || D.barns[0].id;
   const P = plan(barnBy(barn));
@@ -241,9 +242,9 @@ function adminView() {
     </div>`;
   }
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
-    <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="#">See riders' page</a></div></div></header>
+    <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
     <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
-    <p class="note" style="margin-top:16px">${ART ? 'Saving publishes the riders’ page for everyone who has the link.' : 'Only the owner can save. Changes here stay in this window.'}</p></div></main></div>`;
+    <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. <button class="btn sm ghost" data-a="out">Sign out</button></p></div></main></div>`;
 }
 function setF(path, v) {
   const p = path.split('.');
@@ -264,9 +265,17 @@ function buildDoc() {
 }
 let tt; function toast(m) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; clearTimeout(tt); tt = setTimeout(() => t.remove(), 2600); }
 function copy(txt, done) { navigator.clipboard.writeText(txt).then(() => toast(done), () => toast(txt)); }
-const baseUrl = () => location.href.split('#')[0];
+const baseUrl = () => SITE;
 
-function render() { if (ADMIN()) adminView(); else if (WANTADMIN() && !WHO) { $('app').innerHTML = '<header class="top"><div class="wrap"><h1>Organiser</h1><p class="sub">Checking that this is your account…</p></div></header>'; } else riderView(); }
+function render() { if (ADMIN()) adminView(); else if (WANTADMIN()) loginView(); else riderView(); }
+function loginView() {
+  document.title = 'Organiser sign in';
+  $('app').innerHTML = WHO ? `<header class="top"><div class="wrap"><p class="ev">${esc(D.event.name)}</p><h1>Organiser</h1><p class="sub">Sign in with your stable manager account.</p></div></header>
+  <main><div class="wrap"><form class="card kv" id="login"><label class="lbl">Email<input class="in" id="le" type="email" autocomplete="username" required></label>
+  <label class="lbl">Password<input class="in" id="lp" type="password" autocomplete="current-password" required></label>
+  <div class="share"><button class="btn" type="submit">Sign in</button></div><p class="warn" id="lerr" aria-live="polite"></p></form></div></main>`
+  : '<header class="top"><div class="wrap"><h1>Organiser</h1><p class="sub">Checking your account…</p></div></header>';
+}
 
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { search(); return; }
@@ -274,6 +283,9 @@ document.addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.f; if (f) setF(f, e.target.value);
 });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN()) { const y = scrollY; adminView(); scrollTo(0, y); } });
+document.addEventListener('submit', async e => { if (e.target.id === 'login') { e.preventDefault(); $('lerr').textContent = 'Signing in…';
+  const { error } = await SB.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
+  if (error) { $('lerr').textContent = 'Email or password is wrong. Use the same account as the horse app.'; return; } OWNER = true; render(); return; } });
 document.addEventListener('submit', e => { if (e.target.id !== 'f') return; e.preventDefault(); const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(msg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ok').textContent = D.wa ? 'WhatsApp opens with your message to the stable manager. Press send.' : 'WhatsApp opens with your message. Choose the stable manager and press send.'; });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return;
@@ -298,20 +310,25 @@ document.addEventListener('click', async e => {
       r.horses.push({ name: c[1], box: (c[2] || '').toUpperCase().replace(/\s/g, '') }); n++; });
     pasteTxt = ''; toast(n + ' horses added'); re();
   }
+  else if (a === 'out') { await SB.auth.signOut(); OWNER = false; render(); }
   else if (a === 'save') {
-    if (!ART) { toast('Only the owner can save'); return; }
     t.textContent = 'Saving…';
-    try { await ART.publish(buildDoc()); dirty = false; toast('Saved. Riders see it now.'); }
-    catch (err) { const c = String(err && (err.code || err.message) || ''); toast(/not_writer|not_granted/.test(c) ? 'Only the owner can save' : /conflict/.test(c) ? 'Someone saved first. The page reloads.' : 'Could not save now. Try again.'); adminView(); }
+    const { data, error } = await SB.from('stables_site').update({ data: D, updated_at: new Date().toISOString() }).eq('id', ROW).select('id');
+    if (error) toast('Could not save now. Try again.');
+    else if (!data || !data.length) toast('This account cannot change the stables.');
+    else { dirty = false; toast('Saved. Riders see it now.'); }
+    adminView();
   }
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== 'admin' && h !== 'request') { const r = D.riders.find(r => r.id === h); if (r) cur = r; } render(); });
 addEventListener('beforeunload', e => { if (dirty && ADMIN()) e.preventDefault(); });
 { const h = location.hash.slice(1); const r = D.riders.find(r => r.id === h); if (r) { cur = r; barn = usedBarns(r)[0]; } }
 render();
-try { if (window.claude && window.claude.use) { window.claude.use('artifact').then(x => { ART = x; if (ADMIN()) adminView(); }).catch(() => {});
-  window.claude.use('user').then(u => u ? u.isOwner() : false).then(o => { OWNER = !!o; WHO = true; render(); }).catch(() => { WHO = true; render(); }); } else WHO = true; } catch (e) { WHO = true; }
-setTimeout(() => { if (!WHO) { WHO = true; render(); } }, 8000);
+fetch(SBURL + '/rest/v1/stables_site?select=data&id=eq.' + ROW, { headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY } })
+  .then(r => r.ok ? r.json() : []).then(rows => { if (rows[0] && rows[0].data && !dirty) { D = rows[0].data; const h = location.hash.slice(1); cur = h ? D.riders.find(r => r.id === h) || null : (cur && D.riders.find(r => r.id === cur.id)) || null; render(); } }).catch(() => {});
+if (WANTADMIN()) { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  sc.onload = async () => { SB = window.supabase.createClient(SBURL, SBKEY); const { data } = await SB.auth.getSession(); OWNER = !!(data && data.session); WHO = true; render(); };
+  sc.onerror = () => { WHO = true; render(); }; document.head.appendChild(sc); } else WHO = true;
 }
 </script>
 </body>
