@@ -273,7 +273,8 @@ function loginView() {
   $('app').innerHTML = WHO ? `<header class="top"><div class="wrap"><p class="ev">${esc(D.event.name)}</p><h1>Organiser</h1><p class="sub">Sign in with your stable manager account.</p></div></header>
   <main><div class="wrap"><form class="card kv" id="login"><label class="lbl">Email<input class="in" id="le" type="email" autocomplete="username" required></label>
   <label class="lbl">Password<input class="in" id="lp" type="password" autocomplete="current-password" required></label>
-  <div class="share"><button class="btn" type="submit">Sign in</button></div><p class="warn" id="lerr" aria-live="polite"></p></form></div></main>`
+  <div class="share"><button class="btn" type="submit">Sign in</button><button class="btn ghost" type="button" data-a="magic">Email me a sign-in link</button></div><p class="warn" id="lerr" aria-live="polite"></p>
+  <p class="note">No password? Write your email and press Email me a sign-in link. Open the email on this device and tap the link.</p></form></div></main>`
   : '<header class="top"><div class="wrap"><h1>Organiser</h1><p class="sub">Checking your account…</p></div></header>';
 }
 
@@ -285,7 +286,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN()) { const y = scrollY; adminView(); scrollTo(0, y); } });
 document.addEventListener('submit', async e => { if (e.target.id === 'login') { e.preventDefault(); $('lerr').textContent = 'Signing in…';
   const { error } = await SB.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
-  if (error) { $('lerr').textContent = 'Email or password is wrong. Use the same account as the horse app.'; return; } OWNER = true; render(); return; } });
+  if (error) { $('lerr').textContent = /confirm/i.test(error.message) ? 'This email is not confirmed yet.' : 'Email or password is wrong. Try Email me a sign-in link.'; return; } OWNER = true; render(); return; } });
 document.addEventListener('submit', e => { if (e.target.id !== 'f') return; e.preventDefault(); const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(msg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ok').textContent = D.wa ? 'WhatsApp opens with your message to the stable manager. Press send.' : 'WhatsApp opens with your message. Choose the stable manager and press send.'; });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return;
@@ -310,6 +311,9 @@ document.addEventListener('click', async e => {
       r.horses.push({ name: c[1], box: (c[2] || '').toUpperCase().replace(/\s/g, '') }); n++; });
     pasteTxt = ''; toast(n + ' horses added'); re();
   }
+  else if (a === 'magic') { const em = $('le').value.trim(); if (!em) { $('lerr').textContent = 'Write your email first.'; return; } $('lerr').textContent = 'Sending…';
+    const { error } = await SB.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false, emailRedirectTo: SITE + 'admin/' } });
+    $('lerr').textContent = error ? (/signups not allowed|not found/i.test(error.message) ? 'No account uses this email.' : /rate|seconds/i.test(error.message) ? 'Wait a minute, then try again.' : 'Could not send now: ' + error.message) : 'Check your email and tap the sign-in link.'; }
   else if (a === 'out') { await SB.auth.signOut(); OWNER = false; render(); }
   else if (a === 'save') {
     t.textContent = 'Saving…';
@@ -327,7 +331,8 @@ render();
 fetch(SBURL + '/rest/v1/stables_site?select=data&id=eq.' + ROW, { headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY } })
   .then(r => r.ok ? r.json() : []).then(rows => { if (rows[0] && rows[0].data && !dirty) { D = rows[0].data; const h = location.hash.slice(1); cur = h ? D.riders.find(r => r.id === h) || null : (cur && D.riders.find(r => r.id === cur.id)) || null; render(); } }).catch(() => {});
 if (WANTADMIN()) { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-  sc.onload = async () => { SB = window.supabase.createClient(SBURL, SBKEY); const { data } = await SB.auth.getSession(); OWNER = !!(data && data.session); WHO = true; render(); };
+  sc.onload = async () => { SB = window.supabase.createClient(SBURL, SBKEY); SB.auth.onAuthStateChange((ev, ses) => { const o = !!ses; if (o !== OWNER) { OWNER = o; WHO = true; render(); } });
+    const { data } = await SB.auth.getSession(); OWNER = !!(data && data.session); WHO = true; render(); };
   sc.onerror = () => { WHO = true; render(); }; document.head.appendChild(sc); } else WHO = true;
 }
 </script>
