@@ -110,6 +110,10 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .chk{display:flex;gap:14px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);font-size:16px;cursor:pointer}
 .chk input{width:26px;height:26px;flex:none;accent-color:var(--mar)}
 .atabs small{opacity:.7;font-size:12px;margin-left:4px}
+.pill{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:#f3d9cf;color:var(--mar)}.pill.good{background:#d7f5df;color:#14612c}
+.iss{margin:4px 0 0;padding-left:18px;font-size:15px}.iss li{margin:3px 0}.miss{font-size:14px;color:var(--mut);margin:2px 0 0}
+.issrow{grid-template-columns:90px 1fr auto auto!important;margin-top:8px;align-items:center}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
+.fx{display:flex;gap:6px;align-items:center;font-size:14px}.fx input{width:22px;height:22px;accent-color:var(--mar)}
 </style>
 </head>
 <body>
@@ -128,6 +132,10 @@ const CHECK = [
   ['Boxes', [['size', 'Boxes at least 3 × 3 m'], ['dmg', 'No damage or sharp edges'], ['clean', 'Cleaned and disinfected'], ['bed', 'Bedding in'], ['water', 'Drinking water in every box'], ['air', 'Good air flow'], ['light', 'Lights working']]],
   ['Security', [['guard', 'Steward or guard 24 hours'], ['access', 'Entry controlled'], ['cctv', 'CCTV working']]],
   ['Health', [['dis', 'Disinfectant at entrances'], ['iso', 'Isolation box ready'], ['sharps', 'Needle bin'], ['bins', 'Rubbish bins'], ['board', 'Notice board with vet, farrier and stable manager numbers']]]];
+const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box']];
+const SHORT = { iso: 'Isolation', med: 'Testing', vet: 'Vet', far: 'Farrier' };
+function unitOf(box) { const p = parseBox(box); if (!p) return null; const B = barnBy(p.b); return B.type === 'rows' || B.sections.length < 2 ? B.id : B.id + ':' + secOf(p.b, p.n); }
+function autoSave(ms) { dirty = true; clearTimeout(ast); ast = setTimeout(() => saveAll(true), ms); }
 const units = () => D.barns.flatMap(b => b.type !== 'rows' && b.sections.length > 1 ? b.sections.map(s => ({ k: b.id + ':' + s.name, n: 'Tent ' + s.name })) : [{ k: b.id, n: b.name }]);
 async function saveAll(quiet) {
   const { data: ss } = await SB.auth.getSession();
@@ -138,7 +146,13 @@ async function saveAll(quiet) {
 }
 function tick(k, v) { D.checks = D.checks || {}; const C = D.checks[cu] = D.checks[cu] || {}; if (k === '_n') C._n = v; else C[k] = v; C._t = Date.now(); dirty = true; clearTimeout(ast); ast = setTimeout(() => saveAll(true), k === '_n' ? 1500 : 400); }
 document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c && ADMIN()) { tick(c, e.target.checked); const y = scrollY; adminView(); scrollTo(0, y); } });
-document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.cn && ADMIN()) tick('_n', e.target.value); });
+document.addEventListener('input', e => { const d = e.target.dataset || {}; if (!ADMIN()) return;
+  if (d.cn) tick('_n', e.target.value);
+  else if (d.i) { const [f, ix] = d.i.split('.'); D.issues[+ix][f] = f === 'box' ? e.target.value.toUpperCase().replace(/\s/g, '') : e.target.value; D.issues[+ix].t = Date.now(); autoSave(1500); }
+  else if (d.sp) { D.special[d.sp] = e.target.value.toUpperCase().replace(/\s/g, ''); autoSave(1500); } });
+document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!ADMIN()) return;
+  if (d.fx) { D.issues[+d.fx].fixed = e.target.checked; autoSave(300); const y = scrollY; adminView(); scrollTo(0, y); }
+  else if (d.i && d.i.startsWith('box')) e.target.style.borderColor = e.target.value && !parseBox(e.target.value) ? '#b3261e' : ''; });
 const SBURL = 'https://fhehqvsitkvkfircbjok.supabase.co', SBKEY = 'sb_publishable_BoVKwBr7i2o_wwKxsr7xMQ_S_Gg8b07', ROW = 'kwt2027', SITE = 'https://krc-stable.github.io/';
 const WANTADMIN = () => !!window.ADMIN_PAGE;
 const ADMIN = () => WANTADMIN() && OWNER;
@@ -155,6 +169,7 @@ const secOf = (b, n) => { const B = barnBy(b); if (B.type === 'rows' || B.sectio
 const where = (b, n) => barnBy(b).name + (secOf(b, n) ? ', tent ' + secOf(b, n) : '') + ', box ' + lab(b, n);
 function occ() { const o = {}; D.riders.forEach(r => { r.horses.forEach(h => { const p = parseBox(h.box); if (p) (o[p.b + p.n] = o[p.b + p.n] || []).push(r.name + ' · ' + h.name); }); const t = parseBox(r.tack); if (t) (o[t.b + t.n] = o[t.b + t.n] || []).push(r.name + ' · tack'); }); return o; }
 function mine(b, n) { if (!cur) return null; const h = cur.horses.find(h => { const p = parseBox(h.box); return p && p.b === b && p.n === n; }); if (h) return h.name; const t = parseBox(cur.tack); return t && t.b === b && t.n === n ? 'Tack room' : null; }
+function spec(b, n) { const S = D.special || {}; const k = Object.keys(S).find(k => { const p = parseBox(S[k]); return p && p.b === b && p.n === n; }); return k ? SHORT[k] : ''; }
 function usedBarns(r) { return [...new Set(r.horses.map(h => parseBox(h.box)).concat([parseBox(r.tack)]).filter(Boolean).map(p => p.b))]; }
 
 /* ---------- drawing ---------- */
@@ -165,9 +180,10 @@ function site(lit) {
     (D.marks || []).map(m => `<span class="mark" style="left:${m[1] * 100}%;top:${m[2] * 100}%">${esc(m[0])}</span>`).join('') + '</div>';
 }
 function cell(b, n, x, y, W, H, O) {
-  const m = mine(b, n), o = O[b + n];
-  return `<g><title>${esc(lab(b, n))}${o && !cur ? ' — ' + esc(o.join(', ')) : ''}</title><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6" fill="${m ? 'var(--mar)' : o ? 'var(--box)' : 'none'}" stroke="${m ? 'var(--mar)' : 'var(--line)'}" ${o || m ? '' : 'stroke-dasharray="5 4"'}/>`
+  const m = mine(b, n), o = O[b + n], sp = spec(b, n);
+  return `<g><title>${esc(lab(b, n))}${o && !cur ? ' — ' + esc(o.join(', ')) : ''}</title><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6" fill="${m ? 'var(--mar)' : sp ? '#F4C95D' : o ? 'var(--box)' : 'none'}" stroke="${m ? 'var(--mar)' : sp ? '#b8860b' : 'var(--line)'}" ${o || m || sp ? '' : 'stroke-dasharray="5 4"'}/>`
     + `<text x="${x + W / 2}" y="${y + (m ? H / 2 - 2 : H / 2 + 6)}" text-anchor="middle" font-size="${m ? 17 : 15}" font-weight="700" fill="${m ? '#FBE7D9' : 'currentColor'}">${n}</text>`
+    + (sp && !m ? `<text x="${x + W / 2}" y="${y + H - 6}" text-anchor="middle" font-size="9" font-weight="700" fill="#5a3d00">${esc(sp)}</text>` : '')
     + (m ? `<text x="${x + W / 2}" y="${y + H / 2 + 15}" text-anchor="middle" font-size="11" fill="#FBE7D9">${esc(m.length > 12 ? m.slice(0, 11) + '…' : m)}</text>` : '') + '</g>';
 }
 function plan(B) {
@@ -257,13 +273,32 @@ function adminView() {
         : b.sections.map((s, si) => `<div class="g3" style="margin-top:8px"><input class="in" data-f="s.${bi}.${si}.name" value="${esc(s.name)}" aria-label="Tent name"><label class="lbl">First number<input class="in" type="number" min="1" data-f="s.${bi}.${si}.start" value="${s.start}"></label><label class="lbl">Boxes each side<input class="in" type="number" min="1" max="30" data-f="s.${bi}.${si}.per" value="${s.per}"></label></div>`).join('')}</div>`).join('')}</div>
       <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Preview</h3>${D.barns.map(b => `<div class="bwrap${plan(b).wide ? ' wide' : ''}" style="margin-top:12px">${plan(b).svg}</div>`).join('')}</div>`;
   } else if (atab === 'check') {
-    const U = units(); if (!cu || !U.find(u => u.k === cu)) cu = U[0].k; D.checks = D.checks || {};
+    const U = units(); if (!cu || (cu !== 'sum' && !U.find(u => u.k === cu))) cu = 'sum'; D.checks = D.checks || {}; D.issues = D.issues || []; D.special = D.special || {};
     const C = D.checks[cu] || {}, T = CHECK.reduce((a, g) => a + g[1].length, 0), done = k => CHECK.reduce((a, g) => a + g[1].filter(i => (D.checks[k] || {})[i[0]]).length, 0);
-    body = `<div class="atabs">${U.map(u => `<button class="${u.k === cu ? 'on' : ''}" data-a="cu" data-u="${esc(u.k)}">${esc(u.n)} <small>${done(u.k)}/${T}</small></button>`).join('')}</div>
-      <div class="card">${CHECK.map(([g, items]) => `<h3 class="cg">${esc(g)}</h3>` + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
+    const openI = k => D.issues.filter(i => !i.fixed && unitOf(i.box) === k);
+    const chips = `<div class="atabs"><button class="${cu === 'sum' ? 'on' : ''}" data-a="cu" data-u="sum">Summary</button>${U.map(u => `<button class="${u.k === cu ? 'on' : ''}" data-a="cu" data-u="${esc(u.k)}">${esc(u.n)} <small>${done(u.k)}/${T}${openI(u.k).length ? ' · ' + openI(u.k).length + ' ⚠' : ''}</small></button>`).join('')}</div>`;
+    if (cu === 'sum') {
+      const loose = D.issues.filter(i => !i.fixed && !unitOf(i.box));
+      body = chips + `<div class="card"><h2 style="font-size:26px">Special boxes</h2><p class="note">Write the box number, like C-88.</p>
+        <div class="kv" style="margin-top:10px">${SPECIAL.map(([k, t]) => `<label class="lbl">${esc(t)}<input class="in" data-sp="${k}" value="${esc(D.special[k] || '')}" placeholder="Box" style="${D.special[k] && !parseBox(D.special[k]) ? 'border-color:#b3261e' : ''}"></label>`).join('')}</div></div>
+        ${U.map(u => { const C = D.checks[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]), oi = openI(u.k);
+          return `<div class="card sum" style="margin-top:14px"><div class="abar"><h3 style="font-size:22px">${esc(u.n)}</h3><span class="pill ${miss.length || oi.length ? '' : 'good'}">${done(u.k)}/${T}${miss.length || oi.length ? '' : ' ✓ All good'}</span></div>
+            ${oi.length ? `<p class="lbl" style="margin-top:8px">Box problems</p><ul class="iss">${oi.map(i => `<li><b>${esc(i.box)}</b> ${esc(i.text)}</li>`).join('')}</ul>` : ''}
+            ${miss.length ? `<p class="lbl" style="margin-top:8px">Not checked</p><p class="miss">${miss.map(i => esc(i[1])).join(' · ')}</p>` : ''}
+            ${C._n ? `<p class="lbl" style="margin-top:8px">Notes</p><p class="miss">${esc(C._n)}</p>` : ''}
+            <div class="share"><button class="btn sm ghost" data-a="cu" data-u="${esc(u.k)}">Open</button></div></div>`; }).join('')}
+        ${loose.length ? `<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Problems with a wrong box number</h3><ul class="iss">${loose.map(i => `<li><b>${esc(i.box || '—')}</b> ${esc(i.text)}</li>`).join('')}</ul></div>` : ''}`;
+    } else {
+    const mineI = D.issues.map((i, ix) => [i, ix]).filter(([i]) => unitOf(i.box) === cu || (!i.box && i.u === cu));
+    body = chips + `
+      <div class="card"><h2 style="font-size:26px">Box problems</h2><p class="note">Box number and what is wrong, like door broken.</p>
+      ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" value="${esc(i.box)}" placeholder="Box" aria-label="Box" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><input class="in" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Problem" aria-label="Problem"><label class="fx"><input type="checkbox" data-fx="${ix}" ${i.fixed ? 'checked' : ''}>Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button></div>`).join('')}
+      <div class="share"><button class="btn sm" data-a="addI">Add problem</button></div></div>
+      <div class="card" style="margin-top:14px">${CHECK.map(([g, items]) => `<h3 class="cg">${esc(g)}</h3>` + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
       <label class="lbl" style="margin-top:14px">Notes<textarea class="in" data-cn="1" style="min-height:80px">${esc(C._n || '')}</textarea></label>
       <p class="note">${C._t ? 'Last checked ' + new Date(C._t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Ticks save by themselves.</p>
       <div class="share"><button class="btn sm ghost" data-a="cclear">Clear this barn</button></div></div>`;
+    }
   } else {
     body = `<div class="card kv"><h2 style="font-size:26px">Show details</h2>
       <label class="lbl">Show name<input class="in" data-f="e.name" value="${esc(D.event.name)}"></label>
@@ -350,6 +385,8 @@ document.addEventListener('click', async e => {
     const { error } = await SB.auth.updateUser({ password: pw }); $('np').value = '';
     $('npok').textContent = error ? (/reauth|recent/i.test(error.message) ? 'Sign out, sign in again with the email link, then set the password.' : 'Could not save: ' + error.message) : 'Password saved. Next time sign in with your email and this password.'; }
   else if (a === 'cu') { cu = t.dataset.u; adminView(); scrollTo(0, y); }
+  else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
+  else if (a === 'delI') { D.issues.splice(+t.dataset.i2, 1); adminView(); scrollTo(0, y); autoSave(300); }
   else if (a === 'cclear') { if (D.checks) delete D.checks[cu]; dirty = true; adminView(); scrollTo(0, y); saveAll(true); }
   else if (a === 'out') { await SB.auth.signOut(); OWNER = false; render(); }
   else if (a === 'save') {
