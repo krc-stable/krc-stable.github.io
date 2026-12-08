@@ -125,6 +125,17 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .club b{font-size:16px}.club span{font-size:13px;color:var(--mut)}
 .hrow{grid-template-columns:1fr 1fr auto!important}.hrow>input{grid-column:1/-1}
 .hrow select.in{font-size:15px;padding-right:6px}
+.pin{position:absolute;transform:translate(-50%,-50%);background:#FFD54A;color:#3d2a00;font-weight:800;font-size:12px;padding:4px 9px;border-radius:99px;border:2px solid #3d2a00;white-space:nowrap;z-index:3;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.sprow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:center}.sprow>select:nth-child(3),.sprow>button.btn{grid-column:1/2}.sprow .x{justify-self:end}
+.placer.on .site{outline:3px solid #FFD54A;cursor:crosshair}
+.adm .rrow{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.adm .rrow input[data-f$=".name"][data-f^="r."]{font-weight:700;font-size:19px;background:#fff;border:2px solid var(--mar);color:var(--mar)}
+.adm .rrow .g3{margin-top:8px}.adm .rrow .g3 .in{font-size:14px;min-height:38px;background:#fff}
+.adm .club-s{font-weight:700}
+.adm .hrow{background:#fff;border:1px solid var(--line);border-left:5px solid #2f6f5e;border-radius:12px;padding:10px;margin-top:10px}
+.adm .hrow>input{border:0;background:transparent;font-weight:700;font-size:17px;color:#2f6f5e;padding-left:4px}
+.adm .hrow>input::placeholder{color:#8fb3a8;font-weight:500}
+.adm .hrow select.in{background:#FFF6D6;border-color:#E9C75A;font-weight:600}
 </style>
 </head>
 <body>
@@ -138,6 +149,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
 let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '';
+const clubList = () => D.clubs && D.clubs.length ? D.clubs : ['KRClub', 'SEC'];
 function boxSel(ri, hi, h, O) {
   const p = parseBox(h.box), b = p ? p.b : (h.bp || ''), B = b && barnBy(b);
   let nums = '';
@@ -169,13 +181,34 @@ function reportHtml() {
   <h2>Box problems (${I.length})</h2>${I.length ? `<table><tr><th>Box</th><th>Barn</th><th>Problem</th><th>Reported</th><th>Fixed</th></tr>${I.map(row).join('')}</table>` : '<p>No problems.</p>'}
   <h2>Checklist</h2><table><tr><th>Barn</th><th>Done</th><th>Not checked</th><th>Notes</th></tr>${U.map(u => { const C = (D.checks || {})[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]);
     return `<tr><td>${esc(u.n)}</td><td>${T - miss.length}/${T}</td><td>${miss.map(i => esc(i[1])).join(', ') || 'All good'}</td><td>${esc(C._n || '')}</td></tr>`; }).join('')}</table>
-  <h2>Special boxes</h2><p>${SPECIAL.map(([k, t]) => esc(t) + ': ' + esc((D.special || {})[k] || '—')).join('<br>')}</p>
+  <h2>Special boxes</h2><p>${ex().map(e => esc(kindName(e.kind)) + ': ' + (e.b ? esc(e.n ? lab(e.b, e.n) : barnBy(e.b).name) : e.x != null ? 'separate box on the map' : '—')).join('<br>') || 'None'}</p>
   <script>addEventListener('load', () => setTimeout(() => print(), 300))<\/script></body></html>`;
 }
 const PROBS = ['Door broken', 'Door lock broken', 'Water drinker broken', 'No water', 'Feeder broken', 'Light not working', 'Socket or cable unsafe', 'Wall or partition damaged', 'Nail or sharp edge', 'Floor or mat damaged', 'Roof leaking', 'No bedding', 'Box dirty', 'Bad smell or flies'];
 function fullBox(v) { v = String(v || '').toUpperCase().replace(/\s/g, ''); if (/^\d+$/.test(v) && cu && cu !== 'sum') { const B = barnBy(cu.split(':')[0]); if (B) return B.pre + v; } return v; }
-const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box']];
-const SHORT = { iso: 'Isolation', med: 'Testing', vet: 'Vet', far: 'Farrier' };
+const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box'], ['box', 'Extra box']];
+const SHORT = { iso: 'Isolation', med: 'Testing', vet: 'Vet', far: 'Farrier', box: 'Extra' };
+const kindName = k => (SPECIAL.find(s => s[0] === k) || [k, k])[1];
+let pl = null;
+function ex() { if (!D.extras) { D.extras = []; const S = D.special || {}; Object.keys(S).forEach(k => { const p = parseBox(S[k]); if (p) D.extras.push({ id: 'x' + Math.random().toString(36).slice(2, 8), kind: k, b: p.b, n: p.n }); }); } return D.extras; }
+function numsFor(b, cur) { const B = barnBy(b), O = occ(); let h = ''; for (let n = 1; n <= lastNum(B); n++) { const o = O[b + n], sp = ex().some(e => e.b === b && e.n === n && n !== cur), s = secOf(b, n);
+  h += `<option value="${n}" ${n === cur ? 'selected' : ''} ${(o || sp) && n !== cur ? 'disabled' : ''}>${n}${s ? ' · ' + esc(s) : ''}${o && n !== cur ? ' — ' + esc(o[0].split(' · ')[0]) : sp ? ' — special' : ''}</option>`; } return h; }
+function specialBody() { const E = ex();
+  return `<p class="note">Choose the type, then where it is. A box outside the barns goes on the map.</p>${E.map((e, k) => `<div class="sprow">
+    <select class="in" data-ek="${k}" aria-label="Type">${SPECIAL.map(([v, t]) => `<option value="${v}" ${e.kind === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <select class="in" data-eb="${k}" aria-label="Where"><option value="" ${!e.b && e.x == null ? 'selected' : ''} disabled>Where</option>${D.barns.map(b => `<option value="${esc(b.id)}" ${e.b === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}<option value="map" ${e.x != null ? 'selected' : ''}>Outside the barns (on the map)</option></select>
+    ${e.b ? `<select class="in" data-en="${k}" aria-label="Box number"><option value="">Box</option>${numsFor(e.b, e.n)}</select>` : e.x != null ? `<button class="btn sm${pl === e.id ? '' : ' ghost'}" data-a="place" data-k="${k}">${pl === e.id ? 'Tap the photo below' : 'Move on the map'}</button>` : '<span></span>'}
+    <button class="x" data-a="delE" data-k="${k}" aria-label="Remove">×</button></div>`).join('')}
+    <div class="share"><button class="btn sm" data-a="addE">Add special box</button></div>
+    ${E.some(e => e.x != null) ? `<div class="placer${pl ? ' on' : ''}">${site([])}</div>` : ''}`; }
+document.addEventListener('click', e => { if (!pl || !ADMIN()) return; const st = e.target.closest('.placer .site'); if (!st) return; e.preventDefault(); e.stopPropagation();
+  const r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, it = ex().find(i => i.id === pl);
+  if (it) { it.x = +x.toFixed(3); it.y = +y.toFixed(3); } pl = null; const sy = scrollY; adminView(); scrollTo(0, sy); autoSave(300); }, true);
+document.addEventListener('change', e => { const d = e.target.dataset || {}; if (!ADMIN() || !(d.ek || d.eb || d.en)) return; const it = ex()[+(d.ek || d.eb || d.en)], v = e.target.value;
+  if (d.ek) it.kind = v;
+  else if (d.eb) { if (v === 'map') { delete it.b; delete it.n; if (it.x == null) { it.x = .5; it.y = .5; } pl = it.id; } else { it.b = v; delete it.n; delete it.x; delete it.y; } }
+  else it.n = v ? +v : undefined;
+  const sy = scrollY; adminView(); scrollTo(0, sy); autoSave(400); });
 function unitOf(box) { const p = parseBox(box); if (!p) return null; const B = barnBy(p.b); return B.type === 'rows' || B.sections.length < 2 ? B.id : B.id + ':' + secOf(p.b, p.n); }
 function autoSave(ms) { dirty = true; clearTimeout(ast); ast = setTimeout(() => saveAll(true), ms); }
 const units = () => D.barns.flatMap(b => b.type !== 'rows' && b.sections.length > 1 ? b.sections.map(s => ({ k: b.id + ':' + s.name, n: 'Tent ' + s.name })) : [{ k: b.id, n: b.name }]);
@@ -212,7 +245,7 @@ const secOf = (b, n) => { const B = barnBy(b); if (B.type === 'rows' || B.sectio
 const where = (b, n) => barnBy(b).name + (secOf(b, n) ? ', tent ' + secOf(b, n) : '') + ', box ' + lab(b, n);
 function occ() { const o = {}; D.riders.forEach(r => { r.horses.forEach(h => { const p = parseBox(h.box); if (p) (o[p.b + p.n] = o[p.b + p.n] || []).push(r.name + ' · ' + h.name); }); const t = parseBox(r.tack); if (t) (o[t.b + t.n] = o[t.b + t.n] || []).push(r.name + ' · tack'); }); return o; }
 function mine(b, n) { if (!cur) return null; const h = cur.horses.find(h => { const p = parseBox(h.box); return p && p.b === b && p.n === n; }); if (h) return h.name; const t = parseBox(cur.tack); return t && t.b === b && t.n === n ? 'Tack room' : null; }
-function spec(b, n) { const S = D.special || {}; const k = Object.keys(S).find(k => { const p = parseBox(S[k]); return p && p.b === b && p.n === n; }); return k ? SHORT[k] : ''; }
+function spec(b, n) { const e = ex().find(e => e.b === b && e.n === n); return e ? SHORT[e.kind] || '' : ''; }
 function usedBarns(r) { return [...new Set(r.horses.map(h => parseBox(h.box)).concat([parseBox(r.tack)]).filter(Boolean).map(p => p.b))]; }
 
 /* ---------- drawing ---------- */
@@ -220,7 +253,7 @@ function site(lit) {
   return `<div class="site"><img src="${AERIAL}" alt="Aerial photo of the venue" width="1200" height="955">` +
     D.barns.map(b => { const [x, y, w, h] = b.spot, L = lit.includes(b.id);
       return `<button class="spot${h > w * 1.6 ? ' tall' : ''}${L ? ' lit' : lit.length ? ' dim' : ''}${b.id === barn ? ' on' : ''}" data-barn="${esc(b.id)}" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"><span>${esc(b.name)}</span></button>`; }).join('') +
-    (D.marks || []).map(m => `<span class="mark" style="left:${m[1] * 100}%;top:${m[2] * 100}%">${esc(m[0])}</span>`).join('') + '</div>';
+    ex().filter(e => e.x != null).map(e => `<span class="pin" style="left:${e.x * 100}%;top:${e.y * 100}%">${esc(SHORT[e.kind] || 'Box')}</span>`).join('') + (D.marks || []).map(m => `<span class="mark" style="left:${m[1] * 100}%;top:${m[2] * 100}%">${esc(m[0])}</span>`).join('') + '</div>';
 }
 function cell(b, n, x, y, W, H, O) {
   const m = mine(b, n), o = O[b + n], sp = spec(b, n);
@@ -306,9 +339,9 @@ function adminView() {
       <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken.</p>
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
-      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" list="clubl" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
+      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><select class="in club-s" data-f="r.${ri}.club" aria-label="Club"><option value="">No club</option>${[...new Set(clubList().concat(r.club ? [r.club] : []))].map(c => `<option ${c === r.club ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
         ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
-        <div class="g2"><span class="hint" style="font-size:14px">Tack room box</span><input class="in" data-f="r.${ri}.tack" value="${esc(r.tack)}" placeholder="Optional" aria-label="Tack room box"><span></span></div>
+        
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
       <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Paste a list</h2><p class="note">One horse per line: rider, horse, box. Club and country can follow. Riders with the same name are joined.</p>
       <textarea class="in" id="paste" style="min-height:140px;margin-top:10px" placeholder="Sara Al-Mutairi, Lady Blue, C-4, KRClub, Kuwait">${esc(pasteTxt)}</textarea><div class="share"><button class="btn sm" data-a="paste">Add from the list</button></div></div>`;
@@ -327,8 +360,7 @@ function adminView() {
       const loose = D.issues.filter(i => !i.fixed && !unitOf(i.box));
       const OA = openAll();
       body = chips + (OA.length ? `<div class="card probs"><h2 style="font-size:26px">Open problems</h2><ul class="iss">${OA.map(i => `<li><b>${esc(i.box || '—')}</b> ${esc(i.text)}${unitOf(i.box) ? ` <small>· ${esc(unitName(unitOf(i.box)))}</small>` : ''}</li>`).join('')}</ul>
-        <div class="share"><button class="btn sm" data-a="sendProb">Send list on WhatsApp</button></div></div>` : `<div class="card"><p class="pill good" style="display:inline-block">No open problems</p></div>`) + `<div class="card" style="margin-top:14px"><h2 style="font-size:26px">Special boxes</h2><p class="note">Write the box number, like C-88.</p>
-        <div class="kv" style="margin-top:10px">${SPECIAL.map(([k, t]) => `<label class="lbl">${esc(t)}<input class="in" data-sp="${k}" value="${esc(D.special[k] || '')}" placeholder="Box" style="${D.special[k] && !parseBox(D.special[k]) ? 'border-color:#b3261e' : ''}"></label>`).join('')}</div></div>
+        <div class="share"><button class="btn sm" data-a="sendProb">Send list on WhatsApp</button></div></div>` : `<div class="card"><p class="pill good" style="display:inline-block">No open problems</p></div>`) + `<div class="card" style="margin-top:14px"><h2 style="font-size:26px">Special boxes</h2>${specialBody()}</div>
         ${U.map(u => { const C = D.checks[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]), oi = openI(u.k);
           return `<div class="card sum" style="margin-top:14px"><div class="abar"><h3 style="font-size:22px">${esc(u.n)}</h3><span class="pill ${miss.length || oi.length ? '' : 'good'}">${done(u.k)}/${T}${miss.length || oi.length ? '' : ' ✓ All good'}</span></div>
             ${oi.length ? `<p class="lbl" style="margin-top:8px">Box problems</p><ul class="iss">${oi.map(i => `<li><b>${esc(i.box)}</b> ${esc(i.text)}</li>`).join('')}</ul>` : ''}
@@ -355,6 +387,7 @@ function adminView() {
       <label class="lbl">Dates<input class="in" data-f="e.dates" value="${esc(D.event.dates)}"></label>
       <label class="lbl">Venue<input class="in" data-f="e.venue" value="${esc(D.event.venue)}"></label>
       <label class="lbl">Stable manager WhatsApp number, with country code<input class="in" data-f="wa" inputmode="tel" value="${esc(D.wa)}" placeholder="965XXXXXXXX"></label>
+      <label class="lbl">Clubs, one per line<textarea class="in" data-f="clubs" style="min-height:120px">${esc(clubList().join('\n'))}</textarea></label>
     </div>`;
   }
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
@@ -372,6 +405,7 @@ function setF(path, v) {
   else if (p[0] === 's') { const s = D.barns[+p[1]].sections[+p[2]]; s[p[3]] = p[3] === 'name' ? v : Math.max(1, +v || 1); }
   else if (p[0] === 'e') D.event[p[1]] = v;
   else if (p[0] === 'wa') D.wa = v.replace(/[^\d]/g, '').replace(/^00/, '');
+  else if (p[0] === 'clubs') D.clubs = v.split('\n').map(s => s.trim()).filter(Boolean);
   else if (p[0] === 'kinds') D.kinds = v.split('\n').map(s => s.trim()).filter(Boolean);
   dirty = true; const sb = document.querySelector('[data-a="save"]'); if (sb) { sb.textContent = 'Save for riders'; sb.classList.add('dirty'); }
 }
@@ -401,7 +435,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'paste') { pasteTxt = e.target.value; return; }
   const f = e.target.dataset && e.target.dataset.f; if (f) setF(f, e.target.value);
 });
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN() && /(box|tack|rows|per|start|pre)$/.test(e.target.dataset.f)) { const y = scrollY; adminView(); scrollTo(0, y); } });
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f && ADMIN() && /(box|tack|rows|per|start|pre|club)$/.test(e.target.dataset.f)) { const y = scrollY; adminView(); scrollTo(0, y); } });
 document.addEventListener('submit', async e => { if (e.target.id === 'login') { e.preventDefault(); $('lerr').textContent = 'Signing in…';
   const { error } = await SB.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
   if (error) { $('lerr').textContent = /confirm/i.test(error.message) ? 'This email is not confirmed yet.' : 'Email or password is wrong. Try Email me a sign-in link.'; return; } OWNER = true; render(); return; } });
@@ -439,6 +473,9 @@ document.addEventListener('click', async e => {
   else if (a === 'club') { aq = t.dataset.c; const q = $('aq'); if (q) { q.value = aq; } filt(); }
   else if (a === 'unfix') { const i = D.issues[+t.dataset.i2]; i.fixed = false; delete i.ft; adminView(); scrollTo(0, y); autoSave(300); }
   else if (a === 'report') { const w = window.open(URL.createObjectURL(new Blob([reportHtml()], { type: 'text/html' })), '_blank'); if (!w) toast('Allow pop-ups to save the report.'); }
+  else if (a === 'addE') { ex().push({ id: rid(), kind: 'iso' }); adminView(); scrollTo(0, y); }
+  else if (a === 'delE') { ex().splice(+t.dataset.k, 1); pl = null; adminView(); scrollTo(0, y); autoSave(300); }
+  else if (a === 'place') { const it = ex()[+t.dataset.k]; pl = pl === it.id ? null : it.id; adminView(); scrollTo(0, y); }
   else if (a === 'goProb') { atab = 'check'; cu = 'sum'; adminView(); scrollTo(0, 0); }
   else if (a === 'sendProb') { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(probText()); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
