@@ -102,6 +102,8 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .dirty{background:#25d366;color:#08250f}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#181715;color:#FBE7D9;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 .kv{display:grid;gap:12px;max-width:640px}
+.top h1.show{font-size:clamp(44px,11vw,88px);line-height:.95;letter-spacing:.5px;margin:6px 0 10px;text-wrap:balance}
+.top .when{color:var(--ivo);opacity:.8;font-size:15px;margin:0 0 18px}
 </style>
 </head>
 <body>
@@ -176,7 +178,7 @@ function riderView() {
   if (!barn || !barnBy(barn)) barn = lit[0] || D.barns[0].id;
   const P = plan(barnBy(barn));
   const ev = D.event;
-  $('app').innerHTML = `<header class="top"><div class="wrap"><p class="ev">${esc(ev.name)} · ${esc(ev.dates)} · ${esc(ev.venue)}</p><h1>Find your stables</h1>
+  $('app').innerHTML = `<header class="top"><div class="wrap"><h1 class="show">${esc(ev.name)}</h1><p class="when">${esc(ev.dates)} · ${esc(ev.venue)}</p>
     <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
   <main><div class="wrap${cur ? ' grid' : ''}">
