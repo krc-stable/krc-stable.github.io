@@ -179,35 +179,34 @@ function riderView() {
   const P = plan(barnBy(barn));
   const ev = D.event;
   $('app').innerHTML = `<header class="top"><div class="wrap"><p class="ev">${esc(ev.name)} · ${esc(ev.dates)} · ${esc(ev.venue)}</p><h1>Find your stables</h1>
-    <p class="sub">Search your name, your horse or your box number. Your barn lights up on the map.</p>
-    <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Rider, horse or box (e.g. C-12)" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
+    <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
-  <main><div class="wrap grid">
-    <section class="card"><h2 style="font-size:28px">${cur ? 'Your barns' : 'The stables'}</h2><p class="note">${cur ? 'Lit in maroon. Tap a barn to see its boxes.' : 'Tap a barn to see its boxes.'}</p>${site(lit)}
+  <main><div class="wrap${cur ? ' grid' : ''}">
+    <section class="card"><h2 style="font-size:28px">${cur ? 'Your barns' : 'Stables'}</h2>${site(lit)}
       <div class="tabs">${D.barns.map(b => `<button class="${b.id === barn ? 'on' : ''}" data-barn="${esc(b.id)}">${esc(b.name)}${lit.includes(b.id) ? ' ●' : ''}</button>`).join('')}</div>
       <div class="bwrap${P.wide ? ' wide' : ''}" id="bw">${P.svg}</div>
       <div class="legend"><span><i style="background:var(--mar)"></i>Your boxes</span><span><i style="background:var(--box);border:1px solid var(--line)"></i>Taken</span><span><i style="border:1px dashed var(--mut)"></i>Free</span></div></section>
-    <section class="card who" id="who">${cur ? whoHtml() : '<h2>Welcome</h2><p class="meta">Type your name in the search above to see your horses and box numbers.</p><p class="hint">Every rider can save a personal link that opens straight to their boxes.</p>'}</section>
+    ${cur ? '<section class="card who" id="who">' + whoHtml() + '</section>' : ''}
   </div></main>
-  <section class="req" id="request"><div class="wrap"><h2>Need something? Ask the stable manager</h2><p>Write your name and your message. It goes straight to the stable manager on WhatsApp.</p>
-    <form class="form" id="f"><label>Your name<input id="fn" autocomplete="name" placeholder="Rider or groom name" value="${esc(cur ? cur.name : '')}"></label>
-    <label>Message<textarea id="fm" placeholder="Write what you need"></textarea></label>
+  <section class="req" id="request"><div class="wrap"><h2>Message the stable manager</h2>
+    <form class="form" id="f"><label>Name<input id="fn" autocomplete="name" value="${esc(cur ? cur.name : '')}"></label>
+    <label>Message<textarea id="fm"></textarea></label>
     <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ok" aria-live="polite"></p></form></div></section>
-  <footer><div class="wrap">${esc(ev.name)} · ${esc(ev.venue)}</div></footer>`;
+  `;
   const bw = $('bw'); if (bw && barnBy(barn).type === 'rows') bw.scrollLeft = bw.scrollWidth;
 }
 function whoHtml() {
   const row = (p, title, tack) => p ? `<li class="${tack ? 'tack' : ''}"><span class="bxn"><b>${esc(lab(p.b, p.n))}</b><small>${tack ? 'Tack' : esc(barnBy(p.b).name)}</small></span><span><span class="nm">${esc(title)}</span><br><span class="sb">${esc(where(p.b, p.n))}</span></span><button data-barn="${esc(p.b)}">Show</button></li>` : `<li><span class="bxn"><b>—</b></span><span><span class="nm">${esc(title)}</span><br><span class="sb">Box not given yet</span></span></li>`;
   return `<h2>${esc(cur.name)}</h2><p class="meta">${[cur.club, cur.nat].filter(Boolean).map(esc).join(' · ')} · ${cur.horses.length} ${cur.horses.length === 1 ? 'horse' : 'horses'}</p>
     <ul class="hl">${cur.horses.map(h => row(parseBox(h.box), h.name)).join('')}${cur.tack ? row(parseBox(cur.tack), 'Tack room', 1) : ''}</ul>
-    <div class="share"><button class="btn ghost" id="lk">Copy my link</button><a class="btn" href="#request">Send a request</a></div><p class="note" id="lkok"></p>`;
+    <div class="share"><button class="btn ghost" id="lk">Copy my link</button><a class="btn" href="#request">Message</a></div><p class="note" id="lkok"></p>`;
 }
 function search() {
   const raw = $('q').value, q = norm(raw), res = $('res'); if (!q) { res.innerHTML = ''; return; }
   const bq = parseBox(raw) || (/^\d+$/.test(raw.trim()) ? null : null);
   const hits = D.riders.filter(r => norm(r.name).includes(q) || r.horses.some(h => norm(h.name).includes(q) || (bq && String(h.box).toUpperCase().replace(/\s/g, '') === lab(bq.b, bq.n))) || (/^\d+$/.test(q) && r.horses.some(h => (parseBox(h.box) || {}).n === +q)));
   res.innerHTML = hits.length ? hits.slice(0, 6).map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join('')
-    : '<div class="empty">Nothing found. Check the spelling, or ask the stable manager below.</div>';
+    : '<div class="empty">Not found</div>';
 }
 function openRider(id) { const r = D.riders.find(r => r.id === id); if (!r) return; cur = r; barn = usedBarns(r)[0] || barn; render(); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
 function msg() { return [`Stable message — ${D.event.name}`, 'From: ' + ($('fn').value.trim() || '—'), '', $('fm').value.trim()].join('\n'); }
@@ -290,7 +289,7 @@ document.addEventListener('change', e => { if (e.target.dataset && e.target.data
 document.addEventListener('submit', async e => { if (e.target.id === 'login') { e.preventDefault(); $('lerr').textContent = 'Signing in…';
   const { error } = await SB.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
   if (error) { $('lerr').textContent = /confirm/i.test(error.message) ? 'This email is not confirmed yet.' : 'Email or password is wrong. Try Email me a sign-in link.'; return; } OWNER = true; render(); return; } });
-document.addEventListener('submit', e => { if (e.target.id !== 'f') return; e.preventDefault(); const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(msg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ok').textContent = D.wa ? 'WhatsApp opens with your message to the stable manager. Press send.' : 'WhatsApp opens with your message. Choose the stable manager and press send.'; });
+document.addEventListener('submit', e => { if (e.target.id !== 'f') return; e.preventDefault(); const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(msg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ok').textContent = 'Press send in WhatsApp.'; });
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return;
   if (t.classList.contains('pick')) { openRider(t.dataset.id); return; }
