@@ -114,6 +114,7 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .iss{margin:4px 0 0;padding-left:18px;font-size:15px}.iss li{margin:3px 0}.miss{font-size:14px;color:var(--mut);margin:2px 0 0}
 .issrow{grid-template-columns:90px 1fr auto auto!important;margin-top:8px;align-items:center}.issrow.fixed input.in{opacity:.5;text-decoration:line-through}
 .fx{display:flex;gap:6px;align-items:center;font-size:14px}.fx input{width:22px;height:22px;accent-color:var(--mar)}
+.asearch{margin:12px 0 0;height:50px;font-size:17px}
 </style>
 </head>
 <body>
@@ -126,7 +127,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
-let OWNER = false, WHO = false, SB = null, cu = null, ast = null;
+let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '';
+function filt() { const q = norm(aq), rows = document.querySelectorAll('.rrow[data-s]'); if (!rows.length) return; let n = 0;
+  rows.forEach(el => { const ok = !q || el.dataset.s.includes(q) || el.dataset.s.replace(/ /g, '').includes(q.replace(/ /g, '')); el.style.display = ok ? '' : 'none'; if (ok) n++; });
+  const c = $('aqn'); if (c) c.textContent = q ? (n ? n + ' found' : 'Not found') : ''; }
+document.addEventListener('input', e => { if (e.target.id === 'aq') { aq = e.target.value; filt(); } });
 const CHECK = [
   ['Fire and safety', [['ext', 'Fire extinguishers in place and in date'], ['smoke', 'No smoking signs up'], ['exit', 'Emergency exits clear, doors open from inside'], ['evac', 'Evacuation plan and assembly point posted'], ['aid', 'First aid box'], ['elec', 'Cables, fans and sockets safe, no cooking'], ['aisle', 'Aisles clear']]],
   ['Boxes', [['size', 'Boxes at least 3 × 3 m'], ['dmg', 'No damage or sharp edges'], ['clean', 'Cleaned and disinfected'], ['bed', 'Bedding in'], ['water', 'Drinking water in every box'], ['air', 'Good air flow'], ['light', 'Lights working']]],
@@ -257,10 +262,11 @@ function adminView() {
   let body = '';
   if (atab === 'riders') {
     body = `<div class="card"><div class="abar"><h2 style="font-size:26px">Riders and horses</h2><button class="btn sm" data-a="addR">Add rider</button></div>
+      <input class="in asearch" id="aq" type="search" value="${esc(aq)}" placeholder="Search rider, horse or box" aria-label="Search riders" autocomplete="off"><p class="note" id="aqn"></p>
       <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken. Box is written like ${esc(D.barns.map(b => b.pre + '1').join(', '))}.</p>
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
-      <div>${D.riders.map((r, ri) => `<div class="rrow"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
+      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><input class="in" data-f="r.${ri}.club" value="${esc(r.club)}" placeholder="Club" aria-label="Club"><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
         ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name"><input class="in" data-f="h.${ri}.${hi}.box" value="${esc(h.box)}" placeholder="Box" aria-label="Box" style="${bad ? 'border-color:#b3261e' : ''}"><button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         <div class="g2"><span class="hint" style="font-size:14px">Tack room box</span><input class="in" data-f="r.${ri}.tack" value="${esc(r.tack)}" placeholder="Optional" aria-label="Tack room box"><span></span></div>
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
@@ -311,6 +317,7 @@ function adminView() {
     <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
     <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['check', 'Checklist'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
     <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p><div class="card kv" style="margin-top:14px"><h3 style="font-size:22px">Your password</h3><p class="note">Set a password so you can sign in without an email link.</p><label class="lbl">New password, at least 8 characters<input class="in" id="np" type="password" autocomplete="new-password"></label><div class="share"><button class="btn sm" data-a="setpw">Save password</button></div><p class="note" id="npok" aria-live="polite"></p></div><p></p></div></main></div>`;
+  filt();
   if (SB) SB.auth.getSession().then(({ data }) => { const e = $('me'); if (e) e.textContent = data && data.session ? data.session.user.email : 'nobody'; });
 }
 function setF(path, v) {
@@ -365,7 +372,7 @@ document.addEventListener('click', async e => {
   const a = t.dataset.a; if (!a) return;
   const ri = +t.dataset.r, y = scrollY, re = () => { dirty = true; adminView(); scrollTo(0, y); };
   if (a === 'tab') { atab = t.dataset.t; adminView(); }
-  else if (a === 'addR') { D.riders.unshift({ id: rid(), name: '', club: '', nat: '', horses: [{ name: '', box: '' }], tack: '' }); dirty = true; adminView(); }
+  else if (a === 'addR') { aq = ''; D.riders.unshift({ id: rid(), name: '', club: '', nat: '', horses: [{ name: '', box: '' }], tack: '' }); dirty = true; adminView(); }
   else if (a === 'delR') { D.riders.splice(ri, 1); re(); }
   else if (a === 'addH') { D.riders[ri].horses.push({ name: '', box: '' }); re(); }
   else if (a === 'delH') { D.riders[ri].horses.splice(+t.dataset.h, 1); re(); }
