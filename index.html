@@ -244,7 +244,7 @@ function adminView() {
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
     <div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
     <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
-    <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p></div></main></div>`;
+    <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p><div class="card kv" style="margin-top:14px"><h3 style="font-size:22px">Your password</h3><p class="note">Set a password so you can sign in without an email link.</p><label class="lbl">New password, at least 8 characters<input class="in" id="np" type="password" autocomplete="new-password"></label><div class="share"><button class="btn sm" data-a="setpw">Save password</button></div><p class="note" id="npok" aria-live="polite"></p></div><p></p></div></main></div>`;
   if (SB) SB.auth.getSession().then(({ data }) => { const e = $('me'); if (e) e.textContent = data && data.session ? data.session.user.email : 'nobody'; });
 }
 function setF(path, v) {
@@ -315,6 +315,9 @@ document.addEventListener('click', async e => {
   else if (a === 'magic') { const em = $('le').value.trim(); if (!em) { $('lerr').textContent = 'Write your email first.'; return; } $('lerr').textContent = 'Sending…';
     const { error } = await SB.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false, emailRedirectTo: SITE + 'admin/' } });
     $('lerr').textContent = error ? (/signups not allowed|not found/i.test(error.message) ? 'No account uses this email.' : /rate|seconds/i.test(error.message) ? 'Wait a minute, then try again.' : 'Could not send now: ' + error.message) : 'Check your email and tap the sign-in link.'; }
+  else if (a === 'setpw') { const pw = $('np').value; if (pw.length < 8) { $('npok').textContent = 'Use at least 8 characters.'; return; } $('npok').textContent = 'Saving…';
+    const { error } = await SB.auth.updateUser({ password: pw }); $('np').value = '';
+    $('npok').textContent = error ? (/reauth|recent/i.test(error.message) ? 'Sign out, sign in again with the email link, then set the password.' : 'Could not save: ' + error.message) : 'Password saved. Next time sign in with your email and this password.'; }
   else if (a === 'out') { await SB.auth.signOut(); OWNER = false; render(); }
   else if (a === 'save') {
     t.textContent = 'Saving…';
