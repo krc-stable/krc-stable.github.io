@@ -156,6 +156,9 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .imgbox{background:var(--bg);border-radius:18px;padding:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto}.imgbox img{width:100%;border-radius:10px;display:block}
 .hl .rgrp{display:block;font-weight:800;font-size:16px;padding:14px 4px 4px;border:0;color:var(--mar)}.hl .rgrp:first-child{padding-top:0}
 .clubpick{border:2px solid #FFD54A}
+.adm .hrow>input.own{order:2;grid-column:1/-1;font-size:14px;font-weight:500;color:var(--mut);border:0;border-top:1px dashed var(--line);border-radius:0;padding:6px 4px 0;min-height:30px}
+.adm .hrow>input:not(.own){order:1}.adm .hrow>select,.adm .hrow>button{order:3}
+.fixin{margin-top:4px;font-size:14px;min-height:36px}
 </style>
 </head>
 <body>
@@ -239,20 +242,43 @@ document.addEventListener('input', e => { if (e.target.id === 'aq') { aq = e.tar
 const CHECK = [['', [['ext', 'Fire extinguishers'], ['smoke', 'No smoking signs'], ['exit', 'Emergency exits clear'], ['aid', 'First aid box'], ['water', 'Water in every box'], ['clean', 'Boxes clean, bedding in'], ['elec', 'Lights and cables safe'], ['guard', 'Guard or steward'], ['dis', 'Disinfectant at the entrance'], ['bins', 'Rubbish bins']]]];
 const when = t => t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 function reportHtml() {
-  const U = units(), T = CHECK.reduce((a, g) => a + g[1].length, 0), I = (D.issues || []).filter(i => i.box || i.text), e = D.event;
-  const row = i => `<tr><td>${esc(i.box || '—')}</td><td>${esc(unitName(unitOf(i.box)) || '')}</td><td>${esc(i.text)}</td><td>${when(i.t)}</td><td>${i.fixed ? when(i.ft) : '<b>Still open</b>'}</td></tr>`;
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stables report — ${esc(e.name)}</title>
-  <style>body{font:14px/1.45 -apple-system,Segoe UI,Arial,sans-serif;margin:28px;color:#181715}h1{font-size:24px;margin:0}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #6c1515;padding-bottom:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6ece6}.m{color:#666}<\/style></head><body>
-  <h1>Stables report</h1><p class="m">${esc(e.name)} · ${esc(e.dates)} · ${esc(e.venue)}<br>Made ${when(Date.now())}</p>
-  <h2>Box problems (${I.length})</h2>${I.length ? `<table><tr><th>Box</th><th>Barn</th><th>Problem</th><th>Reported</th><th>Fixed</th></tr>${I.map(row).join('')}</table>` : '<p>No problems.</p>'}
-  <h2>Checklist</h2><table><tr><th>Barn</th><th>Done</th><th>Not checked</th><th>Notes</th></tr>${U.map(u => { const C = (D.checks || {})[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]);
-    return `<tr><td>${esc(u.n)}</td><td>${T - miss.length}/${T}</td><td>${miss.map(i => esc(i[1])).join(', ') || 'All good'}</td><td>${esc(C._n || '')}</td></tr>`; }).join('')}</table>
-  <h2>Special boxes</h2><p>${ex().map(e => esc(kindName(e.kind)) + ': ' + (e.b ? esc(e.n ? lab(e.b, e.n) : barnBy(e.b).name) : e.x != null ? 'separate box on the map' : '—')).join('<br>') || 'None'}</p>
-  <script>addEventListener('load', () => setTimeout(() => print(), 300))<\/script></body></html>`;
+  const U = units(), T = CHECK.reduce((a, g) => a + g[1].length, 0), I = (D.issues || []).filter(i => i.box || i.text), e = D.event, E = ex();
+  const rows = D.riders.flatMap(r => r.horses.filter(h => h.name || h.box).map(h => ({ r, h, p: parseBox(h.box) })))
+    .sort((a, b) => !a.p - !b.p || (a.p && b.p ? (a.p.b < b.p.b ? -1 : a.p.b > b.p.b ? 1 : a.p.n - b.p.n) : 0));
+  const place = p => p ? esc(barnBy(p.b).name) + (secOf(p.b, p.n) ? ' · ' + esc(secOf(p.b, p.n)) : '') : '';
+  const head = (t, sub) => `<header><div><p class="ev">${esc(e.name)}</p><h1>${t}</h1></div><p class="meta">${esc(e.dates)}<br>${esc(e.venue)}</p></header>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+  const open = I.filter(i => !i.fixed), done = I.filter(i => i.fixed);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stables report · ${esc(e.name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:14mm 12mm}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.4 Montserrat,-apple-system,Arial,sans-serif;color:#1c1715;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+section{page-break-after:always;break-after:page}section:last-child{page-break-after:auto;break-after:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;background:#6c1515;color:#fbe7d9;padding:14px 18px;border-radius:10px}
+header h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:28pt;line-height:1;margin:4px 0 0;letter-spacing:.5px}.ev{margin:0;font-size:9pt;opacity:.85}.meta{margin:0;text-align:right;font-size:9pt;opacity:.9}
+.sub{margin:10px 2px 12px;color:#6d5d55;font-size:9.5pt}h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:16pt;color:#6c1515;margin:18px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:9.5pt}th{background:#f3e2d8;color:#6c1515;text-align:left;font-weight:700;padding:6px 7px;border-bottom:2px solid #6c1515}
+td{padding:5px 7px;border-bottom:1px solid #ecdcd2;vertical-align:top}tr:nth-child(even) td{background:#fcf6f2}tr{break-inside:avoid}
+td.box{font-weight:800;color:#6c1515;white-space:nowrap}td small{display:block;color:#8a7a72;font-size:8pt}.open{color:#b3261e;font-weight:700}.ok{color:#1f7a3d;font-weight:700}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:1px solid #ecdcd2;border-radius:10px;padding:10px 12px}.card b{color:#6c1515}
+.sum{display:flex;gap:10px;margin:10px 0}.sum div{flex:1;border:1px solid #ecdcd2;border-radius:10px;padding:8px 12px}.sum b{display:block;font-size:18pt;color:#6c1515;font-family:Anton,Impact,sans-serif;font-weight:400}
+footer{margin-top:16px;color:#8a7a72;font-size:8pt;display:flex;justify-content:space-between}<\/style></head><body>
+<section>${head('Stabling list', `${rows.length} horses · ${D.riders.length} riders · made ${when(Date.now())}`)}
+<table><thead><tr><th>Box</th><th>Horse</th><th>Owner</th><th>Rider</th><th>Nation</th><th>Club</th></tr></thead>
+${rows.map(({ r, h, p }) => `<tr><td class="box">${esc(h.box || '—')}<small>${place(p)}</small></td><td><b>${esc(h.name)}</b></td><td>${esc(h.owner || '')}</td><td>${esc(r.name)}</td><td>${esc(r.nat || '')}</td><td>${esc(r.club || '')}</td></tr>`).join('')}</table>
+<footer><span>Stable manager</span><span>${esc(e.name)}</span></footer></section>
+<section>${head('Special boxes', 'Isolation, medication control (blood and urine samples), vet and farrier boxes')}
+${E.length ? `<table><tr><th>Type</th><th>Where</th></tr>${E.map(x => `<tr><td><b>${esc(kindName(x.kind))}</b></td><td class="box">${x.b ? esc(x.n ? lab(x.b, x.n) : '') + `<small>${esc(barnBy(x.b).name)}${x.n && secOf(x.b, x.n) ? ' · ' + esc(secOf(x.b, x.n)) : ''}</small>` : x.x != null ? 'Separate box<small>Outside the barns, marked on the map</small>' : '—'}</td></tr>`).join('')}</table>` : '<p class="sub">No special boxes set.</p>'}
+<h2>Stable checks</h2><table><tr><th>Barn</th><th>Done</th><th>Not checked</th><th>Notes</th></tr>${U.map(u => { const C = (D.checks || {})[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]);
+  return `<tr><td><b>${esc(u.n)}</b>${C._t ? `<small>Last check ${when(C._t)}</small>` : ''}</td><td class="${miss.length ? 'open' : 'ok'}">${T - miss.length}/${T}</td><td>${miss.map(i => esc(i[1])).join(', ') || '<span class="ok">All good</span>'}</td><td>${esc(C._n || '')}</td></tr>`; }).join('')}</table></section>
+<section>${head('Problems and solutions', '')}
+<div class="sum"><div><b>${I.length}</b>Problems</div><div><b>${done.length}</b>Fixed</div><div><b>${open.length}</b>Still open</div></div>
+${I.length ? `<table><thead><tr><th>Box</th><th>Problem</th><th>Reported</th><th>Solution</th><th>Fixed</th></tr></thead>${open.concat(done).map(i => `<tr><td class="box">${esc(i.box || '—')}<small>${esc(unitName(unitOf(i.box)) || '')}</small></td><td>${esc(i.text)}</td><td>${when(i.t)}</td><td>${esc(i.fix || '')}</td><td class="${i.fixed ? 'ok' : 'open'}">${i.fixed ? when(i.ft) : 'Still open'}</td></tr>`).join('')}</table>` : '<p class="sub">No problems were reported.</p>'}
+<footer><span>Signed: ______________________</span><span>Stable manager</span></footer></section>
+<script>addEventListener('load', () => setTimeout(() => print(), 700))<\/script></body></html>`;
 }
+const FIXES = ['Repaired', 'Door fixed', 'Lock replaced', 'Water drinker fixed', 'Light replaced', 'Cleaned', 'New bedding', 'Horse moved to another box', 'Electrician fixed it'];
 const PROBS = ['Door broken', 'Door lock broken', 'Water drinker broken', 'No water', 'Feeder broken', 'Light not working', 'Socket or cable unsafe', 'Wall or partition damaged', 'Nail or sharp edge', 'Floor or mat damaged', 'Roof leaking', 'No bedding', 'Box dirty', 'Bad smell or flies'];
 function fullBox(v) { v = String(v || '').toUpperCase().replace(/\s/g, ''); if (/^\d+$/.test(v) && cu && cu !== 'sum') { const B = barnBy(cu.split(':')[0]); if (B) return B.pre + v; } return v; }
-const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box'], ['vet', 'Vet treatment box'], ['far', 'Farrier box'], ['box', 'Extra box']];
+const SPECIAL = [['iso', 'Isolation box'], ['med', 'Medication control box (blood and urine samples)'], ['vet', 'Vet treatment box'], ['far', 'Farrier box'], ['box', 'Extra box']];
 const SHORT = { iso: 'Isolation', med: 'Testing', vet: 'Vet', far: 'Farrier', box: 'Extra' };
 const kindName = k => (SPECIAL.find(s => s[0] === k) || [k, k])[1];
 let pl = null;
@@ -426,7 +452,7 @@ function adminView() {
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
       <div>${D.riders.map((r, ri) => `<div class="rrow" data-c="${esc(r.club || '')}" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><select class="in club-s" data-f="r.${ri}.club" aria-label="Club"><option value="">No club</option>${[...new Set(clubList().concat(r.club ? [r.club] : []))].map(c => `<option value="${esc(c)}" ${c === r.club ? 'selected' : ''}>${esc(clubLabel(c))}</option>`).join('')}</select><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
-        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
+        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in own" data-f="h.${ri}.${hi}.owner" value="${esc(h.owner || '')}" placeholder="Owner" aria-label="Owner"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
       <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Paste a list</h2><p class="note">One horse per line: rider, horse, box. Club and country can follow. Riders with the same name are joined.</p>
@@ -453,7 +479,7 @@ function adminView() {
             ${miss.length ? `<p class="lbl" style="margin-top:8px">Not checked</p><p class="miss">${miss.map(i => esc(i[1])).join(' · ')}</p>` : ''}
             ${C._n ? `<p class="lbl" style="margin-top:8px">Notes</p><p class="miss">${esc(C._n)}</p>` : ''}
             <div class="share"><button class="btn sm ghost" data-a="cu" data-u="${esc(u.k)}">Open</button></div></div>`; }).join('')}
-        <div class="card" style="margin-top:14px"><h2 style="font-size:26px">Report</h2><p class="note">${D.issues.filter(i => i.fixed).length} fixed · ${openAll().length} open. Save it at the end of the show.</p><div class="share"><button class="btn sm" data-a="report">Save report</button></div></div>
+        <div class="card" style="margin-top:14px"><h2 style="font-size:26px">Report</h2><p class="note">A4 PDF: stabling list, special boxes, checks, and problems with solutions. ${D.issues.filter(i => i.fixed).length} fixed · ${openAll().length} open.</p><div class="share"><button class="btn sm" data-a="report">Save report as PDF</button></div></div>
         ${loose.length ? `<div class="card" style="margin-top:14px"><h3 style="font-size:22px">Problems with a wrong box number</h3><ul class="iss">${loose.map(i => `<li><b>${esc(i.box || '—')}</b> ${esc(i.text)}</li>`).join('')}</ul></div>` : ''}`;
     } else {
     const allI = D.issues.map((i, ix) => [i, ix]).filter(([i]) => unitOf(i.box) === cu || (!i.box && i.u === cu)), mineI = allI.filter(([i]) => !i.fixed), doneI = allI.filter(([i]) => i.fixed);
@@ -461,7 +487,7 @@ function adminView() {
       <div class="card"><h2 style="font-size:26px">Box problems</h2><p class="note">Type the box number, then choose the problem.</p>
       ${mineI.map(([i, ix]) => `<div class="g2 issrow${i.fixed ? ' fixed' : ''}"><input class="in" data-i="box.${ix}" inputmode="numeric" value="${esc(i.box)}" placeholder="Box no." aria-label="Box number" style="${i.box && !parseBox(i.box) ? 'border-color:#b3261e' : ''}"><select class="in" data-is="${ix}" aria-label="Problem"><option value="" ${i.text ? '' : 'selected'} disabled>Choose problem</option>${PROBS.map(t => `<option ${i.text === t && !i.other ? 'selected' : ''}>${esc(t)}</option>`).join('')}<option value="__o" ${i.other ? 'selected' : ''}>Other…</option></select><label class="fx"><input type="checkbox" data-fx="${ix}">Fixed</label><button class="x" data-a="delI" data-i2="${ix}" aria-label="Remove">×</button>${i.other ? `<input class="in other" data-i="text.${ix}" value="${esc(i.text)}" placeholder="Write the problem" aria-label="Problem">` : ''}</div>`).join('')}
       <div class="share"><button class="btn sm" data-a="addI">Add problem</button></div>
-      ${doneI.length ? `<details class="done"><summary>Fixed (${doneI.length})</summary><ul class="iss">${doneI.map(([i, ix]) => `<li><b>${esc(i.box)}</b> ${esc(i.text)} <small>· fixed ${when(i.ft)}</small> <button class="lnk" data-a="unfix" data-i2="${ix}">Undo</button></li>`).join('')}</ul></details>` : ''}</div>
+      ${doneI.length ? `<details class="done"><summary>Fixed (${doneI.length})</summary><ul class="iss">${doneI.map(([i, ix]) => `<li><b>${esc(i.box)}</b> ${esc(i.text)} <small>· fixed ${when(i.ft)}</small> <button class="lnk" data-a="unfix" data-i2="${ix}">Undo</button><input class="in fixin" data-i="fix.${ix}" list="fixl" value="${esc(i.fix || '')}" placeholder="How it was fixed"></li>`).join('')}</ul><datalist id="fixl">${FIXES.map(f => `<option value="${esc(f)}">`).join('')}</datalist></details>` : ''}</div>
       <div class="card" style="margin-top:14px">${CHECK.map(([g, items]) => (g ? `<h3 class="cg">${esc(g)}</h3>` : '') + items.map(([k, t]) => `<label class="chk"><input type="checkbox" data-c="${k}" ${C[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')).join('')}
       <label class="lbl" style="margin-top:14px">Notes<textarea class="in" data-cn="1" style="min-height:80px">${esc(C._n || '')}</textarea></label>
       <p class="note">${C._t ? 'Last checked ' + new Date(C._t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '. ' : ''}Ticks save by themselves.</p>
