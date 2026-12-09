@@ -184,13 +184,13 @@ function cardHtml({ r, h }) { const CS = cardSet(), e = D.event, p = parseBox(h.
     <div class="bc-body"><h3 class="bc-h">${esc(h.name)}</h3>${h.breed ? `<p class="bc-b">${esc(h.breed)}</p>` : ''}
     <p class="bc-r">${esc(r.name)}</p><p class="bc-n">${[r.nat, r.club ? clubLabel(r.club) : ''].filter(Boolean).map(esc).join(' · ')}</p></div>
     <div class="bc-foot"><p class="bc-o">${h.owner ? 'Owner: ' + esc(h.owner) : ''}</p>${CS.showBox && h.box ? `<div class="bc-box"><small>Box</small>${esc(h.box)}${p && secOf(p.b, p.n) ? `<small>${esc(secOf(p.b, p.n))}</small>` : ''}</div>` : ''}</div></div>`; }
-const CARDCSS = `.bcard{width:210mm;height:148.5mm;background:#fbf3ee;color:#1c1715;font-family:Montserrat,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative}
-.bc-top{background:#6c1515;color:#fbe7d9;display:flex;align-items:center;gap:7mm;padding:6mm 10mm;min-height:30mm}.bc-top img{max-height:22mm;max-width:45mm;object-fit:contain;background:#fff;border-radius:3mm;padding:1.5mm}
-.bc-ev{font-family:Anton,Impact,sans-serif;font-size:20pt;margin:0;line-height:1.05;letter-spacing:.3px}.bc-d{margin:1.5mm 0 0;font-size:10pt;opacity:.85}
-.bc-body{flex:1;padding:8mm 10mm 0;display:flex;flex-direction:column;justify-content:center}.bc-h{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:44pt;line-height:1;margin:0;color:#6c1515;text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
-.bc-b{margin:2.5mm 0 0;font-size:12pt;font-style:italic;color:#6d5d55}.bc-r{margin:7mm 0 0;font-size:20pt;font-weight:800}.bc-n{margin:1mm 0 0;font-size:12pt;color:#6d5d55;font-weight:600}
-.bc-foot{display:flex;justify-content:space-between;align-items:flex-end;padding:0 10mm 7mm}.bc-o{margin:0;font-size:10.5pt;color:#6d5d55}
-.bc-box{background:#6c1515;color:#fbe7d9;border-radius:4mm;padding:2.5mm 6mm;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30pt;line-height:1}.bc-box small{display:block;font-family:Montserrat,Arial,sans-serif;font-size:8pt;font-weight:700;letter-spacing:1px;opacity:.85;margin:.8mm 0}`;
+const CARDCSS = `.bcard{width:210mm;height:148.5mm;background:#fff;color:#000;font-family:Montserrat,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bc-top{display:flex;align-items:center;gap:7mm;margin:7mm 10mm 0;padding-bottom:4mm;border-bottom:.8mm solid #000;min-height:24mm}.bc-top img{max-height:20mm;max-width:45mm;object-fit:contain;filter:grayscale(1)}
+.bc-ev{font-family:Anton,Impact,sans-serif;font-size:20pt;margin:0;line-height:1.05;letter-spacing:.3px}.bc-d{margin:1.5mm 0 0;font-size:10pt;color:#333}
+.bc-body{flex:1;padding:6mm 10mm 0;display:flex;flex-direction:column;justify-content:center}.bc-h{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:44pt;line-height:1;margin:0;color:#000;text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
+.bc-b{margin:2.5mm 0 0;font-size:12pt;font-style:italic;color:#333}.bc-r{margin:7mm 0 0;font-size:20pt;font-weight:800}.bc-n{margin:1mm 0 0;font-size:12pt;color:#333;font-weight:600}
+.bc-foot{display:flex;justify-content:space-between;align-items:flex-end;padding:0 10mm 7mm}.bc-o{margin:0;font-size:10.5pt;color:#333}
+.bc-box{border:.8mm solid #000;color:#000;border-radius:4mm;padding:2.5mm 6mm;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30pt;line-height:1}.bc-box small{display:block;font-family:Montserrat,Arial,sans-serif;font-size:8pt;font-weight:700;letter-spacing:1px;margin:.8mm 0}`;
 { const st = document.createElement('style'); st.textContent = CARDCSS.replace(/\.bcard\{/, '.cprev .bcard{').replace(/(^|\})\.bc-/g, '$1.cprev .bc-'); document.head.appendChild(st); }
 function cardsDoc(list) { return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Box cards · ${esc(D.event.name)}</title><link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
 <style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{width:210mm;height:297mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}.pg .bcard+.bcard{border-top:.3mm dashed #bbb}${CARDCSS}<\/style></head><body>
@@ -502,7 +502,7 @@ function adminView() {
       <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Preview</h3>${D.barns.map(b => `<div class="bwrap${plan(b).wide ? ' wide' : ''}" style="margin-top:12px">${plan(b).svg}</div>`).join('')}</div>`;
   } else if (atab === 'cards') {
     const CS = cardSet(), all = cardHorses(), fresh = all.filter(x => !x.h.cardAt), chg = all.filter(x => x.h.cardAt && CS.showBox && x.h.cardBox !== x.h.box), sample = all[0];
-    body = `<div class="card"><h2 style="font-size:26px">Box cards</h2><p class="note">One card per horse for the box door. Two cards on each A4 page.</p>
+    body = `<div class="card"><h2 style="font-size:26px">Box cards</h2><p class="note">One card per horse for the box door. Black and white, two cards on each A4 page.</p>
       <div class="lrow">${CS.logo ? `<img class="lprev" src="${CS.logo}" alt="Show logo">` : '<span class="note">No logo yet</span>'}<label class="btn sm ghost">Upload logo<input type="file" accept="image/*" id="logoIn" hidden></label>${CS.logo ? '<button class="btn sm ghost" data-a="logoX">Remove logo</button>' : ''}</div>
       <label class="chk"><input type="checkbox" data-cs="showBox" ${CS.showBox ? 'checked' : ''}><span>Show the box number on the card</span></label>
       <p class="lbl" style="margin-top:12px">Preview</p><div class="cprev">${sample ? cardHtml(sample) : '<p class="note">Add a horse to see a card.</p>'}</div></div>
