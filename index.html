@@ -159,6 +159,9 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .adm .hrow>input.own{order:2;grid-column:1/-1;font-size:14px;font-weight:500;color:var(--mut);border:0;border-top:1px dashed var(--line);border-radius:0;padding:6px 4px 0;min-height:30px}
 .adm .hrow>input:not(.own){order:1}.adm .hrow>select,.adm .hrow>button{order:3}
 .fixin{margin-top:4px;font-size:14px;min-height:36px}
+.lrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.lprev{height:56px;max-width:140px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
+.cprev{width:100%;overflow:hidden;border-radius:10px;border:1px solid var(--line);aspect-ratio:210/148.5;position:relative}.cprev .bcard{transform-origin:top left;position:absolute;top:0;left:0}
+.warnbox{background:#FFF6D6;border:2px solid #E9C75A;border-radius:12px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -172,6 +175,29 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
 let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '', fc = '', ac = '';
+const cardSet = () => Object.assign({ showBox: true, logo: '' }, D.card || {});
+const cardHorses = () => D.riders.flatMap(r => r.horses.filter(h => h.name).map(h => ({ r, h })));
+function cardHtml({ r, h }) { const CS = cardSet(), e = D.event, p = parseBox(h.box);
+  return `<div class="bcard"><div class="bc-top">${CS.logo ? `<img src="${CS.logo}" alt="">` : ''}<div><p class="bc-ev">${esc(e.name)}</p><p class="bc-d">${esc(e.dates)} · ${esc(e.venue)}</p></div></div>
+    <div class="bc-body"><h3 class="bc-h">${esc(h.name)}</h3>${h.breed ? `<p class="bc-b">${esc(h.breed)}</p>` : ''}
+    <p class="bc-r">${esc(r.name)}</p><p class="bc-n">${[r.nat, r.club ? clubLabel(r.club) : ''].filter(Boolean).map(esc).join(' · ')}</p></div>
+    <div class="bc-foot"><p class="bc-o">${h.owner ? 'Owner: ' + esc(h.owner) : ''}</p>${CS.showBox && h.box ? `<div class="bc-box"><small>Box</small>${esc(h.box)}${p && secOf(p.b, p.n) ? `<small>${esc(secOf(p.b, p.n))}</small>` : ''}</div>` : ''}</div></div>`; }
+const CARDCSS = `.bcard{width:210mm;height:148.5mm;background:#fbf3ee;color:#1c1715;font-family:Montserrat,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bc-top{background:#6c1515;color:#fbe7d9;display:flex;align-items:center;gap:7mm;padding:6mm 10mm;min-height:30mm}.bc-top img{max-height:22mm;max-width:45mm;object-fit:contain;background:#fff;border-radius:3mm;padding:1.5mm}
+.bc-ev{font-family:Anton,Impact,sans-serif;font-size:20pt;margin:0;line-height:1.05;letter-spacing:.3px}.bc-d{margin:1.5mm 0 0;font-size:10pt;opacity:.85}
+.bc-body{flex:1;padding:8mm 10mm 0;display:flex;flex-direction:column;justify-content:center}.bc-h{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:44pt;line-height:1;margin:0;color:#6c1515;text-transform:uppercase;letter-spacing:.5px;overflow-wrap:anywhere}
+.bc-b{margin:2.5mm 0 0;font-size:12pt;font-style:italic;color:#6d5d55}.bc-r{margin:7mm 0 0;font-size:20pt;font-weight:800}.bc-n{margin:1mm 0 0;font-size:12pt;color:#6d5d55;font-weight:600}
+.bc-foot{display:flex;justify-content:space-between;align-items:flex-end;padding:0 10mm 7mm}.bc-o{margin:0;font-size:10.5pt;color:#6d5d55}
+.bc-box{background:#6c1515;color:#fbe7d9;border-radius:4mm;padding:2.5mm 6mm;text-align:center;font-family:Anton,Impact,sans-serif;font-size:30pt;line-height:1}.bc-box small{display:block;font-family:Montserrat,Arial,sans-serif;font-size:8pt;font-weight:700;letter-spacing:1px;opacity:.85;margin:.8mm 0}`;
+{ const st = document.createElement('style'); st.textContent = CARDCSS.replace(/\.bcard\{/, '.cprev .bcard{').replace(/(^|\})\.bc-/g, '$1.cprev .bc-'); document.head.appendChild(st); }
+function cardsDoc(list) { return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Box cards · ${esc(D.event.name)}</title><link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{width:210mm;height:297mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto}.pg .bcard+.bcard{border-top:.3mm dashed #bbb}${CARDCSS}<\/style></head><body>
+${list.reduce((a, x, i) => (i % 2 ? a[a.length - 1].push(x) : a.push([x]), a), []).map(pg => `<div class="pg">${pg.map(cardHtml).join('')}</div>`).join('')}
+<script>addEventListener('load', () => setTimeout(() => print(), 800))<\/script></body></html>`; }
+function shrinkImg(file) { return new Promise((ok, no) => { const fr = new FileReader(); fr.onerror = no; fr.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const k = Math.min(1, 400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/png')); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+document.addEventListener('change', async e => { if (!ADMIN()) return;
+  if (e.target.id === 'logoIn' && e.target.files[0]) { try { D.card = Object.assign(cardSet(), { logo: await shrinkImg(e.target.files[0]) }); dirty = true; autoSave(300); } catch (err) { toast('Could not read that picture.'); } const y = scrollY; adminView(); scrollTo(0, y); }
+  else if (e.target.dataset && e.target.dataset.cs) { D.card = Object.assign(cardSet(), { [e.target.dataset.cs]: e.target.checked }); dirty = true; autoSave(300); const y = scrollY; adminView(); scrollTo(0, y); } });
 async function clubImage(c) {
   const rs = D.riders.filter(r => r.club === c), cs = getComputedStyle(document.body), V = (n, d) => cs.getPropertyValue(n).trim() || d;
   const C = { mar: V('--mar', '#6c1515'), ivo: V('--ivo', '#FBE7D9'), bg: V('--bg', '#fbf3ee'), ink: V('--ink', '#181715'), mut: V('--mut', '#7a6a62'), line: V('--line', '#e8d3c7'), card: V('--card', '#fff8f3') };
@@ -461,7 +487,7 @@ function adminView() {
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
       <div>${D.riders.map((r, ri) => `<div class="rrow" data-c="${esc(r.club || '')}" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><select class="in club-s" data-f="r.${ri}.club" aria-label="Club"><option value="">No club</option>${[...new Set(clubList().concat(r.club ? [r.club] : []))].map(c => `<option value="${esc(c)}" ${c === r.club ? 'selected' : ''}>${esc(clubLabel(c))}</option>`).join('')}</select><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
-        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in own" data-f="h.${ri}.${hi}.owner" value="${esc(h.owner || '')}" placeholder="Owner" aria-label="Owner"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
+        ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in own" data-f="h.${ri}.${hi}.owner" value="${esc(h.owner || '')}" placeholder="Owner" aria-label="Owner"><input class="in own" data-f="h.${ri}.${hi}.breed" value="${esc(h.breed || '')}" placeholder="Breeding, like Cornet Obolensky x Quidam" aria-label="Breeding"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
       <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Paste a list</h2><p class="note">One horse per line: rider, horse, box. Club and country can follow. Riders with the same name are joined.</p>
@@ -472,6 +498,16 @@ function adminView() {
         ${b.type === 'rows' ? `<div class="g3" style="margin-top:8px"><label class="lbl">Rows<input class="in" type="number" min="1" max="8" data-f="b.${bi}.rows" value="${b.rows}"></label><label class="lbl">Boxes per row<input class="in" type="number" min="1" max="40" data-f="b.${bi}.per" value="${b.per}"></label></div>`
         : b.sections.map((s, si) => `<div class="g3" style="margin-top:8px"><input class="in" data-f="s.${bi}.${si}.name" value="${esc(s.name)}" aria-label="Tent name"><label class="lbl">First number<input class="in" type="number" min="1" data-f="s.${bi}.${si}.start" value="${s.start}"></label><label class="lbl">Boxes each side<input class="in" type="number" min="1" max="30" data-f="s.${bi}.${si}.per" value="${s.per}"></label></div>`).join('')}</div>`).join('')}</div>
       <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Preview</h3>${D.barns.map(b => `<div class="bwrap${plan(b).wide ? ' wide' : ''}" style="margin-top:12px">${plan(b).svg}</div>`).join('')}</div>`;
+  } else if (atab === 'cards') {
+    const CS = cardSet(), all = cardHorses(), fresh = all.filter(x => !x.h.cardAt), chg = all.filter(x => x.h.cardAt && CS.showBox && x.h.cardBox !== x.h.box), sample = all[0];
+    body = `<div class="card"><h2 style="font-size:26px">Box cards</h2><p class="note">One card per horse for the box door. Two cards on each A4 page.</p>
+      <div class="lrow">${CS.logo ? `<img class="lprev" src="${CS.logo}" alt="Show logo">` : '<span class="note">No logo yet</span>'}<label class="btn sm ghost">Upload logo<input type="file" accept="image/*" id="logoIn" hidden></label>${CS.logo ? '<button class="btn sm ghost" data-a="logoX">Remove logo</button>' : ''}</div>
+      <label class="chk"><input type="checkbox" data-cs="showBox" ${CS.showBox ? 'checked' : ''}><span>Show the box number on the card</span></label>
+      <p class="lbl" style="margin-top:12px">Preview</p><div class="cprev">${sample ? cardHtml(sample) : '<p class="note">Add a horse to see a card.</p>'}</div></div>
+      <div class="card" style="margin-top:14px"><h2 style="font-size:26px">Print</h2>
+      ${chg.length ? `<div class="warnbox"><b>${chg.length} ${chg.length === 1 ? 'card has' : 'cards have'} an old box number</b><ul class="iss">${chg.map(x => `<li><b>${esc(x.h.name)}</b> printed ${esc(x.h.cardBox || 'no box')}, now <b>${esc(x.h.box || 'no box')}</b></li>`).join('')}</ul><div class="share"><button class="btn sm" data-a="cprint" data-w="chg">Reprint these ${chg.length}</button></div></div>` : ''}
+      <div class="share"><button class="btn sm" data-a="cprint" data-w="new" ${fresh.length ? '' : 'disabled'}>Print new cards (${fresh.length})</button><button class="btn sm ghost" data-a="cprint" data-w="all">Print all (${all.length})</button>${ac && ac !== '__none' ? `<button class="btn sm ghost" data-a="cprint" data-w="club">Print ${esc(ac)} (${all.filter(x => x.r.club === ac).length})</button>` : ''}</div>
+      <p class="note">${all.length - fresh.length} printed · ${fresh.length} not printed yet.${CS.showBox ? ' If you move a horse to another box, its card shows up here to reprint.' : ''}</p></div>`;
   } else if (atab === 'check') {
     const U = units(); if (!cu || (cu !== 'sum' && !U.find(u => u.k === cu))) cu = 'sum'; D.checks = D.checks || {}; D.issues = D.issues || []; D.special = D.special || {};
     const C = D.checks[cu] || {}, T = CHECK.reduce((a, g) => a + g[1].length, 0), done = k => CHECK.reduce((a, g) => a + g[1].filter(i => (D.checks[k] || {})[i[0]]).length, 0);
@@ -513,9 +549,9 @@ function adminView() {
   }
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
     ${openAll().length ? `<button class="alert" data-a="goProb">⚠ ${openAll().length} open ${openAll().length === 1 ? 'problem' : 'problems'}</button>` : ''}<div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
-    <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['check', 'Checklist'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
+    <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['check', 'Checklist'], ['cards', 'Box cards'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
     <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p><div class="card kv" style="margin-top:14px"><h3 style="font-size:22px">Your password</h3><p class="note">Set a password so you can sign in without an email link.</p><label class="lbl">New password, at least 8 characters<input class="in" id="np" type="password" autocomplete="new-password"></label><div class="share"><button class="btn sm" data-a="setpw">Save password</button></div><p class="note" id="npok" aria-live="polite"></p></div><p></p></div></main></div>`;
-  filt();
+  filt(); const cpv = document.querySelector('.cprev .bcard'); if (cpv) cpv.style.transform = 'scale(' + (cpv.parentNode.clientWidth / cpv.offsetWidth) + ')';
   if (SB) SB.auth.getSession().then(({ data }) => { const e = $('me'); if (e) e.textContent = data && data.session ? data.session.user.email : 'nobody'; });
 }
 function setF(path, v) {
@@ -605,6 +641,11 @@ document.addEventListener('click', async e => {
   else if (a === 'imgshare') { const m = t.closest('.imgm'), f = m._file;
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); } catch (e) {} }
     else { const l = m.querySelector('a[download]'); l.click(); } }
+  else if (a === 'logoX') { D.card = Object.assign(cardSet(), { logo: '' }); adminView(); scrollTo(0, y); autoSave(300); }
+  else if (a === 'cprint') { const w = t.dataset.w, CS = cardSet(), all = cardHorses();
+    const list = w === 'new' ? all.filter(x => !x.h.cardAt) : w === 'chg' ? all.filter(x => x.h.cardAt && CS.showBox && x.h.cardBox !== x.h.box) : w === 'club' ? all.filter(x => x.r.club === ac) : all;
+    if (!list.length) return; const win = window.open(URL.createObjectURL(new Blob([cardsDoc(list)], { type: 'text/html' })), '_blank'); if (!win) { toast('Allow pop-ups to print the cards.'); return; }
+    const now = Date.now(); list.forEach(x => { x.h.cardAt = now; x.h.cardBox = x.h.box || ''; }); adminView(); scrollTo(0, y); autoSave(300); }
   else if (a === 'goProb') { atab = 'check'; cu = 'sum'; adminView(); scrollTo(0, 0); }
   else if (a === 'sendProb') { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(probText()); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
