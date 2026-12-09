@@ -139,7 +139,14 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .sbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:99px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 .sbar.ok{background:#1f7a3d;color:#fff}.sbar.busy,.sbar.wait{background:#3d2a00;color:#FFD54A}.sbar.bad{background:#b3261e;color:#fff;white-space:normal;text-align:center}
 .sbar .lnk{color:#fff;font-weight:800}
-.clubhead{padding:10px 14px;font-size:15px;color:var(--ivo);opacity:.95}
+.clubhead{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 10px;font-size:15px;color:var(--ink)}
+.res:has(.clubhead){background:var(--bg);border-radius:18px;padding:10px;box-shadow:0 12px 36px rgba(0,0,0,.3);max-height:70vh;overflow:auto;display:grid;gap:8px}
+.res:has(.clubhead) .pick{box-shadow:none}
+.frow{display:flex;gap:8px;align-items:stretch}.frow input{flex:1;min-width:0}
+.fbtn{position:relative;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;background:var(--ivo);color:var(--mar);cursor:pointer;flex:none;max-width:45%}
+.fbtn.on{background:#FFD54A;color:#3d2a00}.fbtn .fl{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbtn .fl:empty{display:none}
+.fbtn select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.adm-f{border:1px solid var(--line);background:#fff;border-radius:10px}
 </style>
 </head>
 <body>
@@ -152,7 +159,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
-let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '';
+let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '', fc = '', ac = '';
+function clubsIn() { const m = {}; D.riders.forEach(r => { if (r.club) m[r.club] = (m[r.club] || 0) + 1; }); return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0])); }
+function showClub(c) { const res = $('res'); if (!res) return; if (!c) { res.innerHTML = ''; return; } const ch = D.riders.filter(r => r.club === c), hc = ch.reduce((a, r) => a + r.horses.filter(h => h.name).length, 0);
+  res.innerHTML = `<div class="clubhead"><span><b>${esc(c)}</b> · ${ch.length} ${ch.length === 1 ? 'rider' : 'riders'} · ${hc} ${hc === 1 ? 'horse' : 'horses'}</span><button class="lnk" data-a="fcx">Clear</button></div>` + ch.map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join(''); }
+document.addEventListener('change', e => { if (e.target.id === 'fc') { fc = e.target.value; const l = e.target.closest('.fbtn'); l.classList.toggle('on', !!fc); l.querySelector('.fl').textContent = fc; $('q').value = ''; showClub(fc); }
+  else if (e.target.id === 'ac') { ac = e.target.value; e.target.closest('.fbtn').classList.toggle('on', !!ac); e.target.closest('.fbtn').querySelector('.fl').textContent = ac; filt(); } });
 const clubList = () => D.clubs && D.clubs.length ? D.clubs : ['KRClub', 'SEC'];
 function boxSel(ri, hi, h, O) {
   const p = parseBox(h.box), b = p ? p.b : (h.bp || ''), B = b && barnBy(b);
@@ -171,8 +183,8 @@ const openAll = () => (D.issues || []).filter(i => !i.fixed && (i.box || i.text)
 const unitName = k => { const u = units().find(u => u.k === k); return u ? u.n : ''; };
 function probText() { return ['Stable problems — ' + D.event.name, ''].concat(openAll().map(i => '• ' + (i.box || '—') + (unitOf(i.box) ? ' (' + unitName(unitOf(i.box)) + ')' : '') + ': ' + i.text)).join('\n'); }
 function filt() { const q = norm(aq), rows = document.querySelectorAll('.rrow[data-s]'); if (!rows.length) return; let n = 0;
-  rows.forEach(el => { const ok = !q || el.dataset.s.includes(q) || el.dataset.s.replace(/ /g, '').includes(q.replace(/ /g, '')); el.style.display = ok ? '' : 'none'; if (ok) n++; });
-  const c = $('aqn'); if (c) c.textContent = q ? (n ? n + ' found' : 'Not found') : ''; }
+  rows.forEach(el => { const ok = (!ac || (ac === '__none' ? !el.dataset.c : el.dataset.c === ac)) && (!q || el.dataset.s.includes(q) || el.dataset.s.replace(/ /g, '').includes(q.replace(/ /g, ''))); el.style.display = ok ? '' : 'none'; if (ok) n++; });
+  const c = $('aqn'); if (c) c.textContent = q || ac ? (n ? n + ' found' : 'Not found') : ''; }
 document.addEventListener('input', e => { if (e.target.id === 'aq') { aq = e.target.value; filt(); } });
 const CHECK = [['', [['ext', 'Fire extinguishers'], ['smoke', 'No smoking signs'], ['exit', 'Emergency exits clear'], ['aid', 'First aid box'], ['water', 'Water in every box'], ['clean', 'Boxes clean, bedding in'], ['elec', 'Lights and cables safe'], ['guard', 'Guard or steward'], ['dis', 'Disinfectant at the entrance'], ['bins', 'Rubbish bins']]]];
 const when = t => t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -309,7 +321,7 @@ function riderView() {
   const P = plan(barnBy(barn));
   const ev = D.event;
   $('app').innerHTML = `<header class="top"><div class="wrap"><h1 class="show">${esc(ev.name)}</h1><p class="when">${esc(ev.dates)} · ${esc(ev.venue)}</p>
-    <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Name, horse, box or club" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
+    <div class="find"><div class="frow"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><label class="fbtn${fc ? ' on' : ''}" title="Filter by club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="currentColor"/></svg><span class="fl">${fc ? esc(fc) : ''}</span><select id="fc" aria-label="Filter by club"><option value="">All clubs</option>${clubsIn().map(([c, n]) => `<option value="${esc(c)}" ${c === fc ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select></label></div><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
   <main><div class="wrap${cur ? ' grid' : ''}">
     <section class="card"><h2 style="font-size:28px">${cur ? 'Your barns' : 'Stables'}</h2>${site(lit)}
@@ -352,13 +364,13 @@ function adminView() {
   let body = '';
   if (atab === 'riders') {
     body = `<div class="card"><div class="abar"><h2 style="font-size:26px">Riders and horses</h2><button class="btn sm" data-a="addR">Add rider</button></div>
-      <input class="in asearch" id="aq" type="search" value="${esc(aq)}" placeholder="Search rider, horse or box" aria-label="Search riders" autocomplete="off"><p class="note" id="aqn"></p>
+      <div class="frow" style="margin-top:12px"><input class="in asearch" id="aq" type="search" value="${esc(aq)}" placeholder="Search rider, horse or box" aria-label="Search riders" autocomplete="off" style="margin:0"><label class="fbtn adm-f${ac ? ' on' : ''}" title="Filter by club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="currentColor"/></svg><span class="fl">${esc(ac)}</span><select id="ac" aria-label="Filter by club"><option value="">All clubs</option>${clubsIn().map(([c, n]) => `<option value="${esc(c)}" ${c === ac ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}<option value="__none" ${ac === '__none' ? 'selected' : ''}>No club</option></select></label></div><p class="note" id="aqn"></p>
       <div class="clubs">${clubCounts().map(([c, h, r]) => `<button class="club" data-a="club" data-c="${esc(c)}"><b>${esc(c || 'No club')}</b><span>${h} ${h === 1 ? 'horse' : 'horses'} · ${r} ${r === 1 ? 'rider' : 'riders'}</span></button>`).join('')}</div>
       <datalist id="clubl">${[...new Set(['KRClub', 'KRC', 'SEC'].concat(D.riders.map(r => r.club).filter(Boolean)))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <p class="note">${D.riders.length} riders · ${D.riders.reduce((a, r) => a + r.horses.length, 0)} horses · ${used} of ${total} boxes taken.</p>
       ${clash.length ? `<p class="warn">Two entries share a box: ${clash.map(([k, v]) => esc(v.join(' and '))).join('; ')}</p>` : ''}
       ${D.sample ? '<p class="warn">These are sample riders. <button class="btn sm ghost" data-a="clearSample">Remove sample riders</button></p>' : ''}
-      <div>${D.riders.map((r, ri) => `<div class="rrow" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><select class="in club-s" data-f="r.${ri}.club" aria-label="Club"><option value="">No club</option>${[...new Set(clubList().concat(r.club ? [r.club] : []))].map(c => `<option ${c === r.club ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
+      <div>${D.riders.map((r, ri) => `<div class="rrow" data-c="${esc(r.club || '')}" data-s="${esc(norm([r.name, r.club, r.nat, r.tack].concat(r.horses.flatMap(h => [h.name, h.box])).join(' ')))}"><div class="g3"><input class="in" data-f="r.${ri}.name" value="${esc(r.name)}" placeholder="Rider name" aria-label="Rider name"><select class="in club-s" data-f="r.${ri}.club" aria-label="Club"><option value="">No club</option>${[...new Set(clubList().concat(r.club ? [r.club] : []))].map(c => `<option ${c === r.club ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input class="in" data-f="r.${ri}.nat" value="${esc(r.nat)}" placeholder="Country" aria-label="Country"></div>
         ${r.horses.map((h, hi) => { const bad = h.box && !parseBox(h.box); return `<div class="g2 hrow"><input class="in" data-f="h.${ri}.${hi}.name" value="${esc(h.name)}" placeholder="Horse name" aria-label="Horse name">${boxSel(ri, hi, h, O)}<button class="x" data-a="delH" data-r="${ri}" data-h="${hi}" aria-label="Remove horse">×</button></div>`; }).join('')}
         
         <div class="share"><button class="btn sm ghost" data-a="addH" data-r="${ri}">Add horse</button><button class="btn sm ghost" data-a="lnk" data-r="${ri}">Copy rider link</button><button class="btn sm ghost" data-a="delR" data-r="${ri}">Remove rider</button></div></div>`).join('')}</div></div>
@@ -450,7 +462,7 @@ function loginView() {
 }
 
 document.addEventListener('input', e => {
-  if (e.target.id === 'q') { search(); return; }
+  if (e.target.id === 'q') { if (fc) { fc = ''; const l = document.querySelector('.fbtn'); if (l) { l.classList.remove('on'); l.querySelector('.fl').textContent = ''; } $('fc').value = ''; } search(); return; }
   if (e.target.id === 'paste') { pasteTxt = e.target.value; return; }
   const f = e.target.dataset && e.target.dataset.f; if (f) setF(f, e.target.value);
 });
@@ -489,7 +501,8 @@ document.addEventListener('click', async e => {
     const { error } = await SB.auth.updateUser({ password: pw }); $('np').value = '';
     $('npok').textContent = error ? (/reauth|recent/i.test(error.message) ? 'Sign out, sign in again with the email link, then set the password.' : 'Could not save: ' + error.message) : 'Password saved. Next time sign in with your email and this password.'; }
   else if (a === 'cu') { cu = t.dataset.u; adminView(); scrollTo(0, y); }
-  else if (a === 'club') { aq = t.dataset.c; const q = $('aq'); if (q) { q.value = aq; } filt(); }
+  else if (a === 'fcx') { fc = ''; const f = $('fc'); if (f) { f.value = ''; const l = f.closest('.fbtn'); l.classList.remove('on'); l.querySelector('.fl').textContent = ''; } showClub(''); }
+  else if (a === 'club') { ac = t.dataset.c || '__none'; adminView(); scrollTo(0, y); }
   else if (a === 'unfix') { const i = D.issues[+t.dataset.i2]; i.fixed = false; delete i.ft; adminView(); scrollTo(0, y); autoSave(300); }
   else if (a === 'report') { const w = window.open(URL.createObjectURL(new Blob([reportHtml()], { type: 'text/html' })), '_blank'); if (!w) toast('Allow pop-ups to save the report.'); }
   else if (a === 'addE') { ex().push({ id: rid(), kind: 'iso' }); adminView(); scrollTo(0, y); }
