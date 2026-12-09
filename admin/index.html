@@ -250,6 +250,11 @@ function reportHtml() {
   const place = p => p ? esc(barnBy(p.b).name) + (secOf(p.b, p.n) ? ' · ' + esc(secOf(p.b, p.n)) : '') : '';
   const head = (t, sub) => `<header><div><p class="ev">${esc(e.name)}</p><h1>${t}</h1></div><p class="meta">${esc(e.dates)}<br>${esc(e.venue)}</p></header>${sub ? `<p class="sub">${sub}</p>` : ''}`;
   const open = I.filter(i => !i.fixed), done = I.filter(i => i.fixed);
+  const cs = getComputedStyle(document.body), V = (n, d) => cs.getPropertyValue(n).trim() || d;
+  const fixc = sv => sv.replace(/var\((--[\w-]+)\)/g, (m, n) => V(n, '#999')).replace(/currentColor/g, '#1c1715');
+  const keep = cur; cur = { horses: D.riders.flatMap(r => r.horses.filter(h => h.box)), tack: '' }; let plans = [];
+  try { plans = D.barns.map(b => ({ b, svg: fixc(plan(b).svg) })); } finally { cur = keep; }
+  const aerial = `<div class="aer"><img src="${AERIAL}" alt="">${D.barns.map(b => { const [x, y, w, h] = b.spot; return `<div class="bx" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"><span>${esc(b.name)}</span></div>`; }).join('')}${E.filter(x => x.x != null).map(x => `<span class="pn" style="left:${x.x * 100}%;top:${x.y * 100}%">${esc(SHORT[x.kind] || 'Box')}</span>`).join('')}${(D.marks || []).map(m => `<span class="mk" style="left:${m[1] * 100}%;top:${m[2] * 100}%">${esc(m[0])}</span>`).join('')}</div>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stables report · ${esc(e.name)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>@page{size:A4;margin:14mm 12mm}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.4 Montserrat,-apple-system,Arial,sans-serif;color:#1c1715;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -262,11 +267,15 @@ td{padding:5px 7px;border-bottom:1px solid #ecdcd2;vertical-align:top}tr:nth-chi
 td.box{font-weight:800;color:#6c1515;white-space:nowrap}td small{display:block;color:#8a7a72;font-size:8pt}.open{color:#b3261e;font-weight:700}.ok{color:#1f7a3d;font-weight:700}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:1px solid #ecdcd2;border-radius:10px;padding:10px 12px}.card b{color:#6c1515}
 .sum{display:flex;gap:10px;margin:10px 0}.sum div{flex:1;border:1px solid #ecdcd2;border-radius:10px;padding:8px 12px}.sum b{display:block;font-size:18pt;color:#6c1515;font-family:Anton,Impact,sans-serif;font-weight:400}
-footer{margin-top:16px;color:#8a7a72;font-size:8pt;display:flex;justify-content:space-between}<\/style></head><body>
+footer{margin-top:16px;color:#8a7a72;font-size:8pt;display:flex;justify-content:space-between}.aer{position:relative;margin:12px 0 4px;border-radius:10px;overflow:hidden}.aer img{width:100%;display:block}.bx{position:absolute;border:3px solid #FFD54A;border-radius:6px;background:rgba(108,21,21,.35);display:flex;align-items:center;justify-content:center}.bx span{background:#FFD54A;color:#3d2a00;font-weight:800;font-size:9pt;padding:2px 8px;border-radius:99px;white-space:nowrap}.pn,.mk{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:7.5pt;padding:2px 7px;border-radius:99px;white-space:nowrap}.pn{background:#FFD54A;color:#3d2a00;border:1.5px solid #3d2a00}.mk{background:rgba(0,0,0,.7);color:#fff}.pl{break-inside:avoid;margin-top:8px}.rot{position:relative;margin-top:6mm}.pl h2{margin:10px 0 4px}.pl svg{width:100%;height:auto;max-height:118mm;display:block;margin:0 auto;font-family:Montserrat,Arial,sans-serif}<\/style></head><body>
 <section>${head('Stabling list', `${rows.length} horses · ${D.riders.length} riders · made ${when(Date.now())}`)}
 <table><thead><tr><th>Box</th><th>Horse</th><th>Owner</th><th>Rider</th><th>Nation</th><th>Club</th></tr></thead>
 ${rows.map(({ r, h, p }) => `<tr><td class="box">${esc(h.box || '—')}<small>${place(p)}</small></td><td><b>${esc(h.name)}</b></td><td>${esc(h.owner || '')}</td><td>${esc(r.name)}</td><td>${esc(r.nat || '')}</td><td>${esc(r.club || '')}</td></tr>`).join('')}</table>
 <footer><span>Stable manager</span><span>${esc(e.name)}</span></footer></section>
+<section>${head('Stables map', 'Where every barn is. Boxes with a horse are dark, special boxes are yellow.')}${aerial}
+${plans.map(p => { const vb = p.svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), r = vb ? +vb[2] / +vb[1] : 1;
+  if (r > .45) return `<div class="pl"><h2>${esc(p.b.name)}</h2>${p.svg}</div>`;
+  const L = 205, H = L * r; return `</section><section>${head(esc(p.b.name), 'Turn the page sideways to read the box names.')}<div class="rot" style="height:${L}mm"><div style="position:absolute;top:0;left:calc(50% + ${H / 2}mm);width:${L}mm;transform:rotate(90deg);transform-origin:top left">${p.svg.replace('<svg ', '<svg style="width:100%;height:auto;max-height:none" ')}</div></div>`; }).join('')}</section>
 <section>${head('Special boxes', 'Isolation, medication control (blood and urine samples), vet and farrier boxes')}
 ${E.length ? `<table><tr><th>Type</th><th>Where</th></tr>${E.map(x => `<tr><td><b>${esc(kindName(x.kind))}</b></td><td class="box">${x.b ? esc(x.n ? lab(x.b, x.n) : '') + `<small>${esc(barnBy(x.b).name)}${x.n && secOf(x.b, x.n) ? ' · ' + esc(secOf(x.b, x.n)) : ''}</small>` : x.x != null ? 'Separate box<small>Outside the barns, marked on the map</small>' : '—'}</td></tr>`).join('')}</table>` : '<p class="sub">No special boxes set.</p>'}
 <h2>Stable checks</h2><table><tr><th>Barn</th><th>Done</th><th>Not checked</th><th>Notes</th></tr>${U.map(u => { const C = (D.checks || {})[u.k] || {}, miss = CHECK.flatMap(g => g[1]).filter(i => !C[i[0]]);
