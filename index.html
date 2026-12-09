@@ -137,6 +137,7 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .sbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:99px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
 .sbar.ok{background:#1f7a3d;color:#fff}.sbar.busy,.sbar.wait{background:#3d2a00;color:#FFD54A}.sbar.bad{background:#b3261e;color:#fff;white-space:normal;text-align:center}
 .sbar .lnk{color:#fff;font-weight:800}
+.clubhead{padding:10px 14px;font-size:15px;color:var(--ivo);opacity:.95}
 </style>
 </head>
 <body>
@@ -306,7 +307,7 @@ function riderView() {
   const P = plan(barnBy(barn));
   const ev = D.event;
   $('app').innerHTML = `<header class="top"><div class="wrap"><h1 class="show">${esc(ev.name)}</h1><p class="when">${esc(ev.dates)} · ${esc(ev.venue)}</p>
-    <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
+    <div class="find"><input id="q" type="search" autocomplete="off" placeholder="Name, horse, box or club" aria-label="Rider, horse or box"><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
   <main><div class="wrap${cur ? ' grid' : ''}">
     <section class="card"><h2 style="font-size:28px">${cur ? 'Your barns' : 'Stables'}</h2>${site(lit)}
@@ -332,6 +333,9 @@ function search() {
   const raw = $('q').value, q = norm(raw), res = $('res'); if (!q) { res.innerHTML = ''; return; }
   const bq = parseBox(raw) || (/^\d+$/.test(raw.trim()) ? null : null);
   const hits = D.riders.filter(r => norm(r.name).includes(q) || r.horses.some(h => norm(h.name).includes(q) || (bq && String(h.box).toUpperCase().replace(/\s/g, '') === lab(bq.b, bq.n))) || (/^\d+$/.test(q) && r.horses.some(h => (parseBox(h.box) || {}).n === +q)));
+  const ch = q.length > 1 ? D.riders.filter(r => r.club && norm(r.club).startsWith(q)) : [];
+  if (ch.length) { const hc = ch.reduce((a, r) => a + r.horses.filter(h => h.name).length, 0);
+    res.innerHTML = `<div class="clubhead"><b>${esc(ch[0].club)}</b> · ${ch.length} ${ch.length === 1 ? 'rider' : 'riders'} · ${hc} ${hc === 1 ? 'horse' : 'horses'}</div>` + ch.map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join(''); return; }
   res.innerHTML = hits.length ? hits.slice(0, 6).map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join('')
     : '<div class="empty">Not found</div>';
 }
