@@ -156,6 +156,8 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .cplan{margin-top:30px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}.cplan svg{width:100%;height:auto;display:block}
 .imgm{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .imgbox{background:var(--bg);border-radius:18px;padding:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto}.imgbox img{width:100%;border-radius:10px;display:block}
+.hl .rgrp{display:block;font-weight:800;font-size:16px;padding:14px 4px 4px;border:0;color:var(--mar)}.hl .rgrp:first-child{padding-top:0}
+.clubpick{border:2px solid #FFD54A}
 </style>
 </head>
 <body>
@@ -212,7 +214,7 @@ function showImg(blob, name) { const u = URL.createObjectURL(blob), f = new File
 function clubsIn() { const m = {}; D.riders.forEach(r => { if (r.club) m[r.club] = (m[r.club] || 0) + 1; }); return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0])); }
 function showClub(c) { const res = $('res'); if (!res) return; if (!c) { res.innerHTML = ''; return; } const ch = D.riders.filter(r => r.club === c), hc = ch.reduce((a, r) => a + r.horses.filter(h => h.name).length, 0);
   res.innerHTML = `<div class="clubhead"><span><b>${esc(c)}</b> · ${ch.length} ${ch.length === 1 ? 'rider' : 'riders'} · ${hc} ${hc === 1 ? 'horse' : 'horses'}</span><button class="lnk" data-a="fcx">Clear</button></div>` + ch.map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join(''); }
-document.addEventListener('change', e => { if (e.target.id === 'fc') { fc = e.target.value; const l = e.target.closest('.fbtn'); l.classList.toggle('on', !!fc); l.querySelector('.fl').textContent = fc; $('q').value = ''; showClub(fc); }
+document.addEventListener('change', e => { if (e.target.id === 'fc') { fc = e.target.value; $('q').value = ''; if (fc) openRider('club:' + fc); else { cur = null; try { history.replaceState(null, '', location.pathname); } catch (err) {} render(); } }
   else if (e.target.id === 'ac') { ac = e.target.value; const y = scrollY; adminView(); scrollTo(0, y); } });
 const clubList = () => D.clubs && D.clubs.length ? D.clubs : ['KRClub', 'SEC'];
 function boxSel(ri, hi, h, O) {
@@ -370,7 +372,7 @@ function riderView() {
   const P = plan(barnBy(barn));
   const ev = D.event;
   $('app').innerHTML = `<header class="top"><div class="wrap"><h1 class="show">${esc(ev.name)}</h1><p class="when">${esc(ev.dates)} · ${esc(ev.venue)}</p>
-    <div class="find"><div class="frow"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><label class="fbtn${fc ? ' on' : ''}" title="Filter by club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="currentColor"/></svg><span class="fl">${fc ? esc(fc) : ''}</span><select id="fc" aria-label="Filter by club"><option value="">All clubs</option>${clubsIn().map(([c, n]) => `<option value="${esc(c)}" ${c === fc ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select></label></div><div class="res" id="res"></div></div>
+    <div class="find"><div class="frow"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><label class="fbtn${cur && cur.isClub ? ' on' : ''}" title="Filter by club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="currentColor"/></svg><span class="fl">${cur && cur.isClub ? esc(cur.name) : ''}</span><select id="fc" aria-label="Filter by club"><option value="">All clubs</option>${clubsIn().map(([c, n]) => `<option value="${esc(c)}" ${cur && cur.isClub && c === cur.name ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select></label></div><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
   <main><div class="wrap${cur ? ' grid' : ''}">
     <section class="card"><h2 style="font-size:28px">${cur ? 'Your barns' : 'Stables'}</h2>${site(lit)}
@@ -380,14 +382,19 @@ function riderView() {
     ${cur ? '<section class="card who" id="who">' + whoHtml() + '</section>' : ''}
   </div></main>
   <section class="req" id="request"><div class="wrap"><h2>Message the stable manager</h2>
-    <form class="form" id="f"><label>Name<input id="fn" autocomplete="name" value="${esc(cur ? cur.name : '')}"></label>
+    <form class="form" id="f"><label>Name<input id="fn" autocomplete="name" value="${esc(cur && !cur.isClub ? cur.name : '')}"></label>
     <label>Message<textarea id="fm"></textarea></label>
     <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ok" aria-live="polite"></p></form></div></section>
   `;
   const bw = $('bw'); if (bw && barnBy(barn).type === 'rows') bw.scrollLeft = bw.scrollWidth;
 }
+function findCur(id) { if (!id) return null; try { id = decodeURIComponent(id); } catch (e) {} if (id.startsWith('club:')) return clubCur(id.slice(5)); return D.riders.find(r => r.id === id) || null; }
+function clubCur(c) { const rs = D.riders.filter(r => r.club === c); if (!rs.length) return null; return { id: 'club:' + c, name: c, isClub: true, club: '', nat: '', tack: '', riders: rs, horses: rs.flatMap(r => r.horses.filter(h => h.name || h.box).map(h => ({ name: h.name, box: h.box, rider: r.name }))) }; }
 function whoHtml() {
   const row = (p, title, tack) => p ? `<li class="${tack ? 'tack' : ''}"><span class="bxn"><b>${esc(lab(p.b, p.n))}</b><small>${tack ? 'Tack' : esc(barnBy(p.b).name)}</small></span><span><span class="nm">${esc(title)}</span><br><span class="sb">${esc(where(p.b, p.n))}</span></span><button data-barn="${esc(p.b)}">Show</button></li>` : `<li><span class="bxn"><b>—</b></span><span><span class="nm">${esc(title)}</span><br><span class="sb">Box not given yet</span></span></li>`;
+  if (cur.isClub) return `<h2>${esc(cur.name)}</h2><p class="meta">${cur.riders.length} ${cur.riders.length === 1 ? 'rider' : 'riders'} · ${cur.horses.length} ${cur.horses.length === 1 ? 'horse' : 'horses'}</p>
+    <ul class="hl">${cur.riders.map(r => `<li class="rgrp">${esc(r.name)}</li>` + r.horses.filter(h => h.name || h.box).map(h => parseBox(h.box) ? row(parseBox(h.box), h.name) : `<li><span class="bxn"><b>—</b><small>No box</small></span><span><span class="nm">${esc(h.name)}</span></span></li>`).join('')).join('')}</ul>
+    <div class="share"><button class="btn ghost" id="lk">Copy club link</button><a class="btn" href="#request">Message</a></div><p class="note" id="lkok"></p>`;
   return `<h2>${esc(cur.name)}</h2><p class="meta">${[cur.club, cur.nat].filter(Boolean).map(esc).join(' · ')} · ${cur.horses.length} ${cur.horses.length === 1 ? 'horse' : 'horses'}</p>
     <ul class="hl">${cur.horses.map(h => row(parseBox(h.box), h.name)).join('')}${cur.tack ? row(parseBox(cur.tack), 'Tack room', 1) : ''}</ul>
     <div class="share"><button class="btn ghost" id="lk">Copy my link</button><a class="btn" href="#request">Message</a></div><p class="note" id="lkok"></p>`;
@@ -398,11 +405,11 @@ function search() {
   const hits = D.riders.filter(r => norm(r.name).includes(q) || r.horses.some(h => norm(h.name).includes(q) || (bq && String(h.box).toUpperCase().replace(/\s/g, '') === lab(bq.b, bq.n))) || (/^\d+$/.test(q) && r.horses.some(h => (parseBox(h.box) || {}).n === +q)));
   const ch = q.length > 1 ? D.riders.filter(r => r.club && norm(r.club).startsWith(q)) : [];
   if (ch.length) { const hc = ch.reduce((a, r) => a + r.horses.filter(h => h.name).length, 0);
-    res.innerHTML = `<div class="clubhead"><b>${esc(ch[0].club)}</b> · ${ch.length} ${ch.length === 1 ? 'rider' : 'riders'} · ${hc} ${hc === 1 ? 'horse' : 'horses'}</div>` + ch.map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join(''); return; }
+    res.innerHTML = `<button class="pick clubpick" data-id="club:${esc(ch[0].club)}"><span><b>${esc(ch[0].club)}</b><small>${ch.length} ${ch.length === 1 ? 'rider' : 'riders'} · ${hc} ${hc === 1 ? 'horse' : 'horses'} · all on the map</small></span><span class="go">Open</span></button>` + ch.map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join(''); return; }
   res.innerHTML = hits.length ? hits.slice(0, 6).map(r => `<button class="pick" data-id="${esc(r.id)}"><span><b>${esc(r.name)}</b><small>${esc(r.horses.map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '))}</small></span><span class="go">Open</span></button>`).join('')
     : '<div class="empty">Not found</div>';
 }
-function openRider(id) { const r = D.riders.find(r => r.id === id); if (!r) return; cur = r; barn = usedBarns(r)[0] || barn; render(); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
+function openRider(id) { const r = findCur(id); if (!r) return; cur = r; barn = usedBarns(r)[0] || barn; render(); try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch (e) {} }
 function msg() { return [`Stable message — ${D.event.name}`, 'From: ' + ($('fn').value.trim() || '—'), '', $('fm').value.trim()].join('\n'); }
 
 /* ---------- organiser view ---------- */
@@ -525,7 +532,7 @@ document.addEventListener('click', async e => {
   if (t.classList.contains('pick')) { openRider(t.dataset.id); return; }
   if (t.dataset.k) { kind = t.dataset.k; [...$('kinds').children].forEach(c => { c.classList.toggle('on', c === t); c.setAttribute('aria-pressed', c === t); }); return; }
   if (t.dataset.barn && !ADMIN()) { barn = t.dataset.barn; const y = scrollY; render(); scrollTo(0, y); if (t.closest('.hl')) document.querySelector('.site').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-  if (t.id === 'lk') { copy(baseUrl() + '#' + cur.id, 'Link copied. Open it any time to see your boxes.'); return; }
+  if (t.id === 'lk') { copy(baseUrl() + '#' + encodeURIComponent(cur.id), cur.isClub ? 'Club link copied. Send it to your club group.' : 'Link copied. Open it any time to see your boxes.'); return; }
   if (t.id === 'cp') { navigator.clipboard.writeText(msg()).then(() => $('ok').textContent = 'Copied. Paste it in WhatsApp to the stable manager.', () => $('ok').textContent = 'Copy is blocked here. Use Send on WhatsApp.'); return; }
   const a = t.dataset.a; if (!a) return;
   const ri = +t.dataset.r, y = scrollY, re = () => { dirty = true; adminView(); scrollTo(0, y); };
@@ -575,12 +582,12 @@ document.addEventListener('click', async e => {
     await saveAll(false); adminView();
   }
 });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== 'admin' && h !== 'request') { const r = D.riders.find(r => r.id === h); if (r) cur = r; } render(); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== 'admin' && h !== 'request') { const r = findCur(h); if (r) cur = r; } render(); });
 addEventListener('beforeunload', e => { if (dirty && ADMIN()) e.preventDefault(); });
-{ const h = location.hash.slice(1); const r = D.riders.find(r => r.id === h); if (r) { cur = r; barn = usedBarns(r)[0]; } }
+{ const h = location.hash.slice(1); const r = findCur(h); if (r) { cur = r; barn = usedBarns(r)[0] || barn; } }
 render();
 fetch(SBURL + '/rest/v1/stables_site?select=data&id=eq.' + ROW, { headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY } })
-  .then(r => r.ok ? r.json() : []).then(rows => { if (rows[0] && rows[0].data && !dirty) { D = rows[0].data; const h = location.hash.slice(1); cur = h ? D.riders.find(r => r.id === h) || null : (cur && D.riders.find(r => r.id === cur.id)) || null; render(); } }).catch(() => {});
+  .then(r => r.ok ? r.json() : []).then(rows => { if (rows[0] && rows[0].data && !dirty) { D = rows[0].data; const h = location.hash.slice(1); cur = h ? findCur(h) : (cur && findCur(cur.id)) || null; if (cur) barn = usedBarns(cur)[0] || barn; render(); } }).catch(() => {});
 if (WANTADMIN()) { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
   sc.onload = async () => { SB = window.supabase.createClient(SBURL, SBKEY); SB.auth.onAuthStateChange((ev, ses) => { const o = !!ses; if (o !== OWNER) { OWNER = o; WHO = true; render(); } });
     const { data } = await SB.auth.getSession(); OWNER = !!(data && data.session); WHO = true; render(); };
