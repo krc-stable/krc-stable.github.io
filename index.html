@@ -134,6 +134,9 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .adm .hrow>input{border:0;background:transparent;font-weight:700;font-size:17px;color:#2f6f5e;padding-left:4px}
 .adm .hrow>input::placeholder{color:#8fb3a8;font-weight:500}
 .adm .hrow select.in{background:#FFF6D6;border-color:#E9C75A;font-weight:600}
+.sbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:99px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.sbar.ok{background:#1f7a3d;color:#fff}.sbar.busy,.sbar.wait{background:#3d2a00;color:#FFD54A}.sbar.bad{background:#b3261e;color:#fff;white-space:normal;text-align:center}
+.sbar .lnk{color:#fff;font-weight:800}
 </style>
 </head>
 <body>
@@ -208,14 +211,26 @@ document.addEventListener('change', e => { const d = e.target.dataset || {}; if 
   else it.n = v ? +v : undefined;
   const sy = scrollY; adminView(); scrollTo(0, sy); autoSave(400); });
 function unitOf(box) { const p = parseBox(box); if (!p) return null; const B = barnBy(p.b); return B.type === 'rows' || B.sections.length < 2 ? B.id : B.id + ':' + secOf(p.b, p.n); }
-function autoSave(ms) { dirty = true; clearTimeout(ast); ast = setTimeout(() => saveAll(true), ms); }
+function autoSave(ms) { dirty = true; sbar('wait', 'Saving…'); clearTimeout(ast); ast = setTimeout(() => saveAll(true), ms); }
+['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, () => { if (ADMIN()) setTimeout(() => { if (dirty && !saving) autoSave(ev === 'input' ? 1500 : 500); }, 0); }));
+addEventListener('beforeunload', e => { if (ADMIN() && dirty) { e.preventDefault(); e.returnValue = ''; } });
 const units = () => D.barns.flatMap(b => b.type !== 'rows' && b.sections.length > 1 ? b.sections.map(s => ({ k: b.id + ':' + s.name, n: 'Tent ' + s.name })) : [{ k: b.id, n: b.name }]);
+let saving = false, lastSaved = 0;
+function sbar(st, txt) { let b = $('sbar'); if (!b) { b = document.createElement('div'); b.id = 'sbar'; b.setAttribute('aria-live', 'polite'); document.body.appendChild(b); }
+  b.className = 'sbar ' + st; b.innerHTML = txt; }
 async function saveAll(quiet) {
-  const { data: ss } = await SB.auth.getSession();
-  if (!ss || !ss.session) { OWNER = false; toast('Sign in again to save.'); render(); return; }
-  const { error } = await SB.rpc('stables_save', { p_id: ROW, p_data: D });
-  if (!error) { dirty = false; toast(quiet ? 'Saved' : 'Saved. Riders see it now.'); const sb = document.querySelector('[data-a="save"]'); if (sb) { sb.textContent = 'Saved'; sb.classList.remove('dirty'); } }
-  else { const m = String(error.message || ''); toast(/not_admin/.test(m) ? 'This account cannot change the stables.' : /not_signed_in|JWT/i.test(m) ? 'Sign in again to save.' : 'Could not save: ' + m); }
+  if (saving) { autoSave(800); return; }
+  saving = true; sbar('busy', 'Saving…');
+  try {
+    const { data: ss } = await SB.auth.getSession();
+    if (!ss || !ss.session) { sbar('bad', 'Not saved. Sign in again.'); OWNER = false; render(); return; }
+    const snap = JSON.stringify(D);
+    const { error } = await SB.rpc('stables_save', { p_id: ROW, p_data: JSON.parse(snap) });
+    if (!error) { if (JSON.stringify(D) === snap) dirty = false; lastSaved = Date.now(); sbar('ok', '✓ Saved ' + new Date(lastSaved).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · riders see it now');
+      const sb = document.querySelector('[data-a="save"]'); if (sb) { sb.textContent = 'Saved'; sb.classList.remove('dirty'); } }
+    else { const m = String(error.message || ''); sbar('bad', /not_admin/.test(m) ? 'Not saved. This account cannot change the stables.' : /not_signed_in|JWT/i.test(m) ? 'Not saved. Sign in again.' : 'Not saved. <button class="lnk" data-a="save">Try again</button>'); }
+  } catch (err) { sbar('bad', 'Not saved. No internet? <button class="lnk" data-a="save">Try again</button>'); }
+  finally { saving = false; }
 }
 function tick(k, v) { D.checks = D.checks || {}; const C = D.checks[cu] = D.checks[cu] || {}; if (k === '_n') C._n = v; else C[k] = v; C._t = Date.now(); dirty = true; clearTimeout(ast); ast = setTimeout(() => saveAll(true), k === '_n' ? 1500 : 400); }
 document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c && ADMIN()) { tick(c, e.target.checked); const y = scrollY; adminView(); scrollTo(0, y); } });
