@@ -592,7 +592,7 @@ let tt; function toast(m) { let t = document.querySelector('.toast'); if (!t) { 
 function copy(txt, done) { navigator.clipboard.writeText(txt).then(() => toast(done), () => toast(txt)); }
 const baseUrl = () => SITE;
 
-const SVC0 = [{ n: 'Extra shavings bag' }, { n: 'Extra hay bale' }, { n: 'Box cleaning' }, { n: 'Extra water bucket' }, { n: 'Fan for the box' }, { n: 'Extra box for tack or feed' }];
+const SVC0 = ['Extra shavings bag', 'Extra hay bale', 'Box cleaning', 'Ice for the legs', 'Freezer space for ice boots', 'Horse treats', 'Haynet', 'Rubber mat for the box', 'Extra water bucket', 'Power socket or extension', 'Extra box for tack or feed'].map(n => ({ n }));
 const svcs = () => D.services && D.services.length ? D.services : SVC0;
 let ord = {};
 function homeView() { const ev = D.event; document.title = ev.name + ' · Stables';
