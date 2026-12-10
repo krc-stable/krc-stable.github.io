@@ -171,13 +171,17 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .hlink{display:inline-block;color:var(--ivo);font-weight:700;margin:0 0 14px}
 .homeln{display:inline-block;color:var(--ivo);opacity:.85;text-decoration:none;font-size:15px;margin-bottom:10px}
 .top h1.pg{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(38px,9vw,64px);line-height:1;margin:0 0 14px}
-.oform .lbl{display:block}.otot{margin:18px 0 4px;font-size:18px}.otot b{color:var(--mar);font-size:22px;margin-left:6px}.osug{display:grid;gap:6px;margin:6px 0 4px}.osug:empty{display:none}
+.oform .lbl{display:block}.hchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.hchip{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer;text-align:left}.hchip b{display:block;font-size:16px}.hchip small{color:var(--mut)}.hchip.on{border-color:var(--mar);background:var(--mar);color:var(--ivo)}.hchip.on small{color:var(--ivo);opacity:.85}.otot{margin:18px 0 4px;font-size:18px}.otot b{color:var(--mar);font-size:22px;margin-left:6px}.osug{display:grid;gap:6px;margin:6px 0 4px}.osug:empty{display:none}
 .opick{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer}.opick b{display:block;font-size:16px}.opick small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
 .svc{border:1px solid var(--line);border-radius:14px;background:#fff;display:flex;flex-direction:column;overflow:hidden}.svc.on{border:2px solid var(--mar)}
 .sv-n{border:0;background:none;text-align:left;padding:14px 14px 10px;min-height:66px;font:inherit;color:inherit;cursor:pointer;flex:1}.sv-n b{display:block;font-size:16px;line-height:1.25}.sv-n small{display:block;color:var(--mut);margin-top:4px}
 .sv-q{display:flex;align-items:center;justify-content:space-between;padding:0 10px 10px;min-height:46px}
 .sv-q .addb{width:100%;height:40px;border-radius:99px;border:2px solid var(--mar);background:none;color:var(--mar);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .sv-q button:not(.addb){width:40px;height:40px;border-radius:50%;border:0;background:var(--mar);color:var(--ivo);font-size:22px;line-height:1;cursor:pointer}.sv-q span{font-weight:800;font-size:18px}
+.ostat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.ostat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mut)}.ostat b{display:block;font-size:24px;color:var(--mar);font-family:Anton,Impact,sans-serif;font-weight:400}
+.otab{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}.otab th{text-align:left;color:var(--mut);font-size:13px;border-bottom:2px solid var(--mar);padding:6px}.otab td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.orow{border-bottom:1px solid var(--line);padding:12px 0}.orow.dn{opacity:.55}.oh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.oh b{font-size:17px}.oh small{color:var(--mut)}.ohorse{margin:2px 0 4px;color:var(--mar);font-weight:700}
+.oact{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.oact>span{display:flex;gap:16px}.oact b{font-size:17px}
 </style>
 </head>
 <body>
@@ -191,6 +195,21 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9؀-ۿ ]/g, ' ').replace(/\s+/g, ' ').trim();
 let D = JSON.parse($('seed').textContent);
 let OWNER = false, WHO = false, SB = null, cu = null, ast = null, aq = '', fc = '', ac = '';
+const ORD = { loaded: false, list: [], err: false };
+async function loadOrders() { if (ORD.busy || !SB) return; ORD.busy = true; const { data, error } = await SB.from('stables_orders').select('*').eq('show_id', ROW).order('created_at', { ascending: false });
+  ORD.busy = false; ORD.loaded = true; ORD.err = !!error; ORD.list = data || []; if (atab === 'orders' && ADMIN()) { const y = scrollY; adminView(); scrollTo(0, y); } }
+document.addEventListener('change', async e => { const d = e.target.dataset || {}; if (!ADMIN() || !(d.od || d.op)) return; const id = +(d.od || d.op), f = d.od ? 'done' : 'paid', v = e.target.checked, o = ORD.list.find(x => x.id === id);
+  if (o) o[f] = v; const { error } = await SB.from('stables_orders').update({ [f]: v }).eq('id', id); if (error) { toast('Not saved. Try again.'); if (o) o[f] = !v; } else sbar('ok', '✓ Saved'); const y = scrollY; adminView(); scrollTo(0, y); });
+function ordersDoc() { const L = ORD.list, e = D.event, tot = L.reduce((a, o) => a + +o.total, 0), paid = L.filter(o => o.paid).reduce((a, o) => a + +o.total, 0), byR = {};
+  L.forEach(o => { byR[o.rider] = byR[o.rider] || { n: 0, v: 0, u: 0 }; byR[o.rider].n++; byR[o.rider].v += +o.total; if (!o.paid) byR[o.rider].u += +o.total; });
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orders · ${esc(e.name)}</title><link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:14mm 12mm}body{margin:0;font:10.5pt/1.4 Montserrat,Arial,sans-serif;color:#000}h1{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26pt;margin:0}h2{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15pt;margin:18px 0 6px}
+.m{color:#444;margin:2px 0 12px}.s{display:flex;gap:8px}.s div{flex:1;border:1px solid #000;border-radius:8px;padding:6px 10px}.s b{display:block;font-size:15pt}table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;border-bottom:1.5px solid #000;padding:5px 6px}td{border-bottom:1px solid #ccc;padding:5px 6px;vertical-align:top}tr{break-inside:avoid}<\/style></head><body>
+<h1>Orders</h1><p class="m">${esc(e.name)} · ${esc(e.dates)} · made ${when(Date.now())}</p>
+<div class="s"><div><b>${L.length}</b>Orders</div><div><b>${fmtKD(tot)}</b>Total</div><div><b>${fmtKD(paid)}</b>Paid</div><div><b>${fmtKD(tot - paid)}</b>Not paid</div></div>
+<h2>By rider</h2><table><tr><th>Rider</th><th>Orders</th><th>Total</th><th>Not paid</th></tr>${Object.entries(byR).sort((a, b) => b[1].v - a[1].v).map(([n, x]) => `<tr><td>${esc(n)}</td><td>${x.n}</td><td>${fmtKD(x.v)}</td><td>${x.u ? fmtKD(x.u) : 'Paid'}</td></tr>`).join('')}</table>
+<h2>All orders</h2><table><tr><th>Time</th><th>Rider</th><th>Horse</th><th>Items</th><th>Total</th><th>Done</th><th>Paid</th></tr>${L.map(o => `<tr><td>${when(Date.parse(o.created_at))}</td><td>${esc(o.rider)}</td><td>${esc(o.horse)}</td><td>${(o.items || []).map(it => esc(it.n) + ' × ' + it.q).join('<br>')}${o.note ? '<br><i>' + esc(o.note) + '</i>' : ''}</td><td>${+o.total ? fmtKD(+o.total) : '—'}</td><td>${o.done ? 'Yes' : 'No'}</td><td>${o.paid ? 'Yes' : 'No'}</td></tr>`).join('')}</table>
+<script>addEventListener('load', () => setTimeout(() => print(), 600))<\/script></body></html>`; }
 const cardSet = () => Object.assign({ showBox: false, logo: '' }, D.card || {});
 const cardHorses = () => D.riders.flatMap(r => r.horses.filter(h => h.name).map(h => ({ r, h })));
 function cardHtml({ r, h }) { const CS = cardSet(), e = D.event, p = parseBox(h.box), n = String(h.name || ''), fs = n.length > 22 ? 34 : n.length > 16 ? 42 : 52;
@@ -513,6 +532,18 @@ function adminView() {
         ${b.type === 'rows' ? `<div class="g3" style="margin-top:8px"><label class="lbl">Rows<input class="in" type="number" min="1" max="8" data-f="b.${bi}.rows" value="${b.rows}"></label><label class="lbl">Boxes per row<input class="in" type="number" min="1" max="40" data-f="b.${bi}.per" value="${b.per}"></label></div>`
         : b.sections.map((s, si) => `<div class="g3" style="margin-top:8px"><input class="in" data-f="s.${bi}.${si}.name" value="${esc(s.name)}" aria-label="Tent name"><label class="lbl">First number<input class="in" type="number" min="1" data-f="s.${bi}.${si}.start" value="${s.start}"></label><label class="lbl">Boxes each side<input class="in" type="number" min="1" max="30" data-f="s.${bi}.${si}.per" value="${s.per}"></label></div>`).join('')}</div>`).join('')}</div>
       <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Preview</h3>${D.barns.map(b => `<div class="bwrap${plan(b).wide ? ' wide' : ''}" style="margin-top:12px">${plan(b).svg}</div>`).join('')}</div>`;
+  } else if (atab === 'orders') {
+    if (!ORD.loaded) { loadOrders(); body = '<div class="card"><p class="note">Loading orders…</p></div>'; }
+    else if (ORD.err) body = `<div class="card"><p class="warn">Could not load orders. <button class="lnk" data-a="oreload">Try again</button></p></div>`;
+    else { const L = ORD.list, tot = L.reduce((a, o) => a + +o.total, 0), paid = L.filter(o => o.paid).reduce((a, o) => a + +o.total, 0), bySvc = {};
+      L.forEach(o => (o.items || []).forEach(it => { const k = it.n; bySvc[k] = bySvc[k] || { q: 0, v: 0 }; bySvc[k].q += +it.q; bySvc[k].v += (+(String(it.p).match(/[\d.]+/) || [0])[0]) * it.q; }));
+      body = `<div class="ostat"><div><b>${L.length}</b>Orders</div><div><b>${L.filter(o => !o.done).length}</b>To do</div><div><b>${fmtKD(tot)}</b>Total</div><div><b>${fmtKD(tot - paid)}</b>Not paid</div></div>
+      <div class="card"><div class="abar"><h2 style="font-size:24px">By service</h2><button class="btn sm ghost" data-a="oreload">Refresh</button></div>
+      ${Object.keys(bySvc).length ? `<table class="otab"><tr><th>Service</th><th>Qty</th><th>KD</th></tr>${Object.entries(bySvc).sort((a, b) => b[1].q - a[1].q).map(([n, x]) => `<tr><td>${esc(n)}</td><td>${x.q}</td><td>${x.v ? fmtKD(x.v) : '—'}</td></tr>`).join('')}</table>` : '<p class="note">No orders yet.</p>'}
+      <div class="share"><button class="btn sm" data-a="oreport" ${L.length ? '' : 'disabled'}>Save orders report as PDF</button></div></div>
+      <div class="card" style="margin-top:14px"><h2 style="font-size:24px">All orders</h2>${L.map(o => `<div class="orow${o.done ? ' dn' : ''}"><div class="oh"><b>${esc(o.rider)}</b><small>${when(Date.parse(o.created_at))}</small></div>
+        <p class="ohorse">${esc(o.horse || '—')}</p><ul class="iss">${(o.items || []).map(it => `<li>${esc(it.n)} × ${it.q}${it.p ? ` <small>· ${esc(it.p)}</small>` : ''}</li>`).join('')}${o.note ? `<li><i>${esc(o.note)}</i></li>` : ''}</ul>
+        <div class="oact">${+o.total ? `<b>${fmtKD(+o.total)}</b>` : '<span></span>'}<span><label class="fx"><input type="checkbox" data-od="${o.id}" ${o.done ? 'checked' : ''}>Done</label><label class="fx"><input type="checkbox" data-op="${o.id}" ${o.paid ? 'checked' : ''}>Paid</label></span></div></div>`).join('') || '<p class="note">No orders yet.</p>'}</div>`; }
   } else if (atab === 'cards') {
     const CS = cardSet(), all = cardHorses(), fresh = all.filter(x => !x.h.cardAt), chg = all.filter(x => x.h.cardAt && CS.showBox && x.h.cardBox !== x.h.box), sample = all[0];
     body = `<div class="card"><h2 style="font-size:26px">Box cards</h2><p class="note">One card per horse for the box door. Black and white, two cards on each A4 page.</p>
@@ -565,7 +596,7 @@ function adminView() {
   }
   $('app').innerHTML = `<div class="adm"><header class="top"><div class="wrap abar"><div><p class="ev">Organiser</p><h1 style="font-size:34px">${esc(D.event.name)}</h1></div>
     ${openAll().length ? `<button class="alert" data-a="goProb">⚠ ${openAll().length} open ${openAll().length === 1 ? 'problem' : 'problems'}</button>` : ''}<div class="share" style="margin:0"><button class="btn${dirty ? ' dirty' : ''}" data-a="save">${dirty ? 'Save for riders' : 'Saved'}</button><button class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" data-a="riderLink">Copy riders' link</button><a class="btn ghost" style="color:var(--ivo);border-color:rgba(251,231,217,.4)" href="/" target="_blank">See riders' page</a></div></div></header>
-    <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['check', 'Checklist'], ['cards', 'Box cards'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
+    <main><div class="wrap"><div class="atabs">${[['riders', 'Riders'], ['orders', 'Orders'], ['check', 'Checklist'], ['cards', 'Box cards'], ['barns', 'Barns'], ['show', 'Show and WhatsApp']].map(([k, t]) => `<button class="${k === atab ? 'on' : ''}" data-a="tab" data-t="${k}">${t}</button>`).join('')}</div>${body}
     <p class="note" style="margin-top:16px">Saving updates the riders’ page for everyone. Signed in as <b id="me"></b>. <button class="btn sm ghost" data-a="out">Sign out</button></p><div class="card kv" style="margin-top:14px"><h3 style="font-size:22px">Your password</h3><p class="note">Set a password so you can sign in without an email link.</p><label class="lbl">New password, at least 8 characters<input class="in" id="np" type="password" autocomplete="new-password"></label><div class="share"><button class="btn sm" data-a="setpw">Save password</button></div><p class="note" id="npok" aria-live="polite"></p></div><p></p></div></main></div>`;
   filt(); const cpv = document.querySelector('.cprev .bcard'); if (cpv) cpv.style.transform = 'scale(' + (cpv.parentNode.clientWidth / cpv.offsetWidth) + ')';
   if (SB) SB.auth.getSession().then(({ data }) => { const e = $('me'); if (e) e.textContent = data && data.session ? data.session.user.email : 'nobody'; });
@@ -593,9 +624,9 @@ let tt; function toast(m) { let t = document.querySelector('.toast'); if (!t) { 
 function copy(txt, done) { navigator.clipboard.writeText(txt).then(() => toast(done), () => toast(txt)); }
 const baseUrl = () => SITE;
 
-const SVC0 = ['Extra shavings bag', 'Extra hay bale', 'Box cleaning', 'Ice for the legs', 'Freezer space for ice boots', 'Horse treats', 'Haynet', 'Rubber mat for the box', 'Extra water bucket', 'Power socket or extension', 'Extra box for tack or feed'].map(n => ({ n }));
+const SVC0 = ['Extra shavings bag', 'Extra hay bale', 'Box cleaning', 'Ice for the legs', 'Freezer space for ice boots', 'Fly spray', 'Horse treats', 'Haynet', 'Rubber mat for the box', 'Extra water bucket', 'Power socket or extension', 'Extra box for tack or feed'].map(n => ({ n }));
 const svcs = () => D.services && D.services.length ? D.services : SVC0;
-let ord = {};
+let ord = {}, oh = new Set();
 function homeView() { const ev = D.event; document.title = ev.name + ' · Stables';
   $('app').innerHTML = `<section class="hero"><div class="wrap"><p class="hk">Stables</p><h1 class="hshow">${esc(ev.name)}</h1><p class="hwhen">${esc(ev.dates)}<br>${esc(ev.venue)}</p>
     <div class="hgo"><a class="hbtn" href="#find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg><span><b>Find my box</b><small>Search your name or horse</small></span></a>
@@ -607,7 +638,8 @@ function orderView() { const ev = D.event, S = svcs(); document.title = 'Order �
   $('app').innerHTML = `<header class="top"><div class="wrap"><a class="homeln" href="#">← ${esc(ev.name)}</a><h1 class="pg">Order for my box</h1><p class="sub">Choose what you need. It goes to the stable manager on WhatsApp.</p><a class="hlink" href="${waLink('Hello, I am a rider at ' + ev.name + '.')}" target="_blank" rel="noopener">Or message the stable manager</a></div></header>
   <main><div class="wrap"><form class="card oform" id="of">
     <label class="lbl">Your name<input class="in" id="on" autocomplete="off" placeholder="Type the first letters" value="${esc(me ? me.name : '')}" required></label><div class="osug" id="osug"></div>
-    <label class="lbl">Horse or box<input class="in" id="ob" value="${esc(hs)}" placeholder="Like Cornetto, C-12" required></label>
+    ${me ? `<p class="lbl" style="margin-top:14px">Which horse is it for?</p><div class="hchips">${me.horses.map((h, i) => h.name ? `<button type="button" class="hchip${oh.has(i) ? ' on' : ''}" data-oh="${i}"><b>${esc(h.name)}</b>${h.box ? `<small>${esc(h.box)}</small>` : ''}</button>` : '').join('')}</div>`
+      : `<label class="lbl">Horse or box<input class="in" id="ob" value="" placeholder="Pick your name above, or write it here"></label>`}
     <p class="lbl" style="margin-top:16px">What do you need?</p>
     <div class="svcs">${S.map((x, i) => { const q = ord[i] || 0; return `<div class="svc${q ? ' on' : ''}"><button type="button" class="sv-n" data-sv="${i}" data-d="1"><b>${esc(x.n)}</b>${x.p ? `<small>${esc(x.p)}</small>` : ''}</button>
       <div class="sv-q">${q ? `<button type="button" data-sv="${i}" data-d="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-sv="${i}" data-d="1" aria-label="More">+</button>` : `<button type="button" class="addb" data-sv="${i}" data-d="1">+ Add</button>`}</div></div>`; }).join('')}</div>
@@ -619,14 +651,19 @@ const priceOf = x => { const m = String(x.p || '').match(/[\d.]+/); return m ? +
 const fmtKD = v => (Math.round(v * 1000) / 1000) + ' KD';
 function orderTotal() { const S = svcs(); return Object.keys(ord).reduce((a, i) => a + (ord[i] > 0 && S[i] ? priceOf(S[i]) * ord[i] : 0), 0); }
 function horsesOf(r) { return r.horses.filter(h => h.name).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '); }
-document.addEventListener('input', e => { if (e.target.id !== 'on') return; const q = norm(e.target.value), box = $('osug'); if (!q) { box.innerHTML = ''; return; }
+document.addEventListener('input', e => { if (e.target.id !== 'on') return; if (cur && !cur.isClub && e.target.value !== cur.name) { const v = e.target.value; keepOrder(() => { cur = null; oh = new Set(); }); $('on').value = v; $('on').focus(); } const q = norm(e.target.value), box = $('osug'); if (!q) { box.innerHTML = ''; return; }
   const hits = D.riders.filter(r => norm(r.name).split(' ').some(w => w.startsWith(q)) || norm(r.name).startsWith(q) || norm(r.name).includes(q)).slice(0, 8);
   box.innerHTML = hits.map(r => `<button type="button" class="opick" data-rid="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc(horsesOf(r))}</small></button>`).join(''); });
-document.addEventListener('click', e => { const t = e.target.closest('.opick'); if (!t) return; const r = D.riders.find(x => x.id === t.dataset.rid); if (!r) return; cur = r; $('on').value = r.name; $('ob').value = horsesOf(r); $('osug').innerHTML = ''; });
+document.addEventListener('click', e => { const t = e.target.closest('.opick'); if (!t) return; const r = D.riders.find(x => x.id === t.dataset.rid); if (!r) return; keepOrder(() => { cur = r; oh = new Set(r.horses.filter(h => h.name).length === 1 ? [r.horses.findIndex(h => h.name)] : []); }); $('on').value = r.name; });
+function ohText() { const me = cur && !cur.isClub ? cur : null; if (me) return [...oh].sort().map(i => me.horses[i]).filter(Boolean).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '); const b = $('ob'); return b ? b.value.trim() : ''; }
+function keepOrder(fn) { const k = { on: ($('on') || {}).value || '', om: ($('om') || {}).value || '', ob: ($('ob') || {}).value || '' }; fn(); orderView(); if ($('on')) $('on').value = k.on; if ($('om')) $('om').value = k.om; if ($('ob')) $('ob').value = k.ob; }
+document.addEventListener('click', e => { const t = e.target.closest('[data-oh]'); if (!t) return; e.preventDefault(); const i = +t.dataset.oh; keepOrder(() => { oh.has(i) ? oh.delete(i) : oh.add(i); }); });
 function orderMsg() { const S = svcs(), L = Object.keys(ord).filter(i => ord[i] > 0).map(i => '• ' + S[i].n + ' × ' + ord[i] + (S[i].p ? ' (' + S[i].p + ')' : ''));
-  return ['Stable order — ' + D.event.name, 'Name: ' + $('on').value.trim(), 'Horse or box: ' + $('ob').value.trim(), ''].concat(L.length ? L : []).concat(orderTotal() ? ['', 'Total: ' + fmtKD(orderTotal())] : []).concat($('om').value.trim() ? ['', 'Note: ' + $('om').value.trim()] : []).concat(['', 'Please send me the payment link.']).join('\n'); }
-document.addEventListener('click', e => { const t = e.target.closest('[data-sv]'); if (!t) return; e.preventDefault(); const i = +t.dataset.sv; ord[i] = Math.max(0, Math.min(20, (ord[i] || 0) + +t.dataset.d)); const keep = { on: $('on').value, ob: $('ob').value, om: $('om').value }; orderView(); $('on').value = keep.on; $('ob').value = keep.ob; $('om').value = keep.om; });
-document.addEventListener('submit', e => { if (e.target.id !== 'of') return; e.preventDefault(); if (!Object.values(ord).some(q => q > 0) && !$('om').value.trim()) { $('ook').textContent = 'Choose something, or write what you need.'; return; }
+  return ['Stable order — ' + D.event.name, 'Name: ' + $('on').value.trim(), 'Horse: ' + ohText(), ''].concat(L.length ? L : []).concat(orderTotal() ? ['', 'Total: ' + fmtKD(orderTotal())] : []).concat($('om').value.trim() ? ['', 'Note: ' + $('om').value.trim()] : []).concat(['', 'Please send me the payment link.']).join('\n'); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-sv]'); if (!t) return; e.preventDefault(); const i = +t.dataset.sv; ord[i] = Math.max(0, Math.min(20, (ord[i] || 0) + +t.dataset.d)); keepOrder(() => {}); });
+document.addEventListener('submit', e => { if (e.target.id !== 'of') return; e.preventDefault(); if (!ohText()) { $('ook').textContent = 'Choose the horse first.'; return; } if (!Object.values(ord).some(q => q > 0) && !$('om').value.trim()) { $('ook').textContent = 'Choose something, or write what you need.'; return; }
+  const S = svcs(), items = Object.keys(ord).filter(i => ord[i] > 0).map(i => ({ n: S[i].n, q: ord[i], p: S[i].p || '' }));
+  try { fetch(SBURL + '/rest/v1/rpc/stables_order', { method: 'POST', keepalive: true, headers: { apikey: SBKEY, Authorization: 'Bearer ' + SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_rider: $('on').value.trim(), p_horse: ohText(), p_items: items, p_note: $('om').value.trim(), p_total: orderTotal() }) }).catch(() => {}); } catch (err) {}
   const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(orderMsg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ook').textContent = 'Press send in WhatsApp.'; });
 function route() { const h = location.hash.slice(1); return !h ? 'home' : h === 'order' ? 'order' : 'find'; }
 function render() { if (ADMIN()) adminView(); else if (WANTADMIN()) loginView(); else { const r = route(); if (r === 'home') { cur = null; homeView(); } else if (r === 'order') orderView(); else riderView(); } scrollTo(0, 0); }
@@ -699,6 +736,8 @@ document.addEventListener('click', async e => {
     const list = w === 'new' ? all.filter(x => !x.h.cardAt) : w === 'chg' ? all.filter(x => x.h.cardAt && CS.showBox && x.h.cardBox !== x.h.box) : w === 'club' ? all.filter(x => x.r.club === ac) : all;
     if (!list.length) return; const win = window.open(URL.createObjectURL(new Blob([cardsDoc(list)], { type: 'text/html' })), '_blank'); if (!win) { toast('Allow pop-ups to print the cards.'); return; }
     const now = Date.now(); list.forEach(x => { x.h.cardAt = now; x.h.cardBox = x.h.box || ''; }); adminView(); scrollTo(0, y); autoSave(300); }
+  else if (a === 'oreload') { ORD.loaded = false; adminView(); scrollTo(0, y); }
+  else if (a === 'oreport') { const w = window.open(URL.createObjectURL(new Blob([ordersDoc()], { type: 'text/html' })), '_blank'); if (!w) toast('Allow pop-ups to save the report.'); }
   else if (a === 'goProb') { atab = 'check'; cu = 'sum'; adminView(); scrollTo(0, 0); }
   else if (a === 'sendProb') { const l = document.createElement('a'); l.href = 'https://wa.me/?text=' + encodeURIComponent(probText()); l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); }
   else if (a === 'addI') { D.issues.push({ id: rid(), box: '', text: '', fixed: false, u: cu, t: Date.now() }); adminView(); scrollTo(0, y); const bx = document.querySelectorAll('[data-i^="box."]'); if (bx.length) bx[bx.length - 1].focus(); }
