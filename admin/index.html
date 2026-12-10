@@ -173,7 +173,7 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .hlink{display:inline-block;color:var(--ivo);font-weight:700;margin:0 0 14px}
 .homeln{display:inline-block;color:var(--ivo);opacity:.85;text-decoration:none;font-size:15px;margin-bottom:10px}
 .top h1.pg{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(38px,9vw,64px);line-height:1;margin:0 0 14px}
-.oform .lbl{display:block}.osug{display:grid;gap:6px;margin:6px 0 4px}.osug:empty{display:none}
+.oform .lbl{display:block}.otot{margin:18px 0 4px;font-size:18px}.otot b{color:var(--mar);font-size:22px;margin-left:6px}.osug{display:grid;gap:6px;margin:6px 0 4px}.osug:empty{display:none}
 .opick{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer}.opick b{display:block;font-size:16px}.opick small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
 .svc{border:1px solid var(--line);border-radius:14px;background:#fff;display:flex;flex-direction:column;overflow:hidden}.svc.on{border:2px solid var(--mar)}
 .sv-n{border:0;background:none;text-align:left;padding:14px 14px 10px;min-height:66px;font:inherit;color:inherit;cursor:pointer;flex:1}.sv-n b{display:block;font-size:16px;line-height:1.25}.sv-n small{display:block;color:var(--mut);margin-top:4px}
@@ -614,14 +614,19 @@ function orderView() { const ev = D.event, S = svcs(); document.title = 'Order �
     <div class="svcs">${S.map((x, i) => { const q = ord[i] || 0; return `<div class="svc${q ? ' on' : ''}"><button type="button" class="sv-n" data-sv="${i}" data-d="1"><b>${esc(x.n)}</b>${x.p ? `<small>${esc(x.p)}</small>` : ''}</button>
       <div class="sv-q">${q ? `<button type="button" data-sv="${i}" data-d="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-sv="${i}" data-d="1" aria-label="More">+</button>` : `<button type="button" class="addb" data-sv="${i}" data-d="1">+ Add</button>`}</div></div>`; }).join('')}</div>
     <label class="lbl" style="margin-top:16px">Anything else<textarea class="in" id="om" placeholder="Write it here" style="min-height:90px"></textarea></label>
+    ${orderTotal() ? `<p class="otot">Total <b>${fmtKD(orderTotal())}</b></p>` : ''}
+    <p class="note">The stable manager confirms your order on WhatsApp and sends you a payment link.</p>
     <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ook" aria-live="polite"></p></form></div></main>`; }
+const priceOf = x => { const m = String(x.p || '').match(/[\d.]+/); return m ? +m[0] : 0; };
+const fmtKD = v => (Math.round(v * 1000) / 1000) + ' KD';
+function orderTotal() { const S = svcs(); return Object.keys(ord).reduce((a, i) => a + (ord[i] > 0 && S[i] ? priceOf(S[i]) * ord[i] : 0), 0); }
 function horsesOf(r) { return r.horses.filter(h => h.name).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '); }
 document.addEventListener('input', e => { if (e.target.id !== 'on') return; const q = norm(e.target.value), box = $('osug'); if (!q) { box.innerHTML = ''; return; }
   const hits = D.riders.filter(r => norm(r.name).split(' ').some(w => w.startsWith(q)) || norm(r.name).startsWith(q) || norm(r.name).includes(q)).slice(0, 8);
   box.innerHTML = hits.map(r => `<button type="button" class="opick" data-rid="${esc(r.id)}"><b>${esc(r.name)}</b><small>${esc(horsesOf(r))}</small></button>`).join(''); });
 document.addEventListener('click', e => { const t = e.target.closest('.opick'); if (!t) return; const r = D.riders.find(x => x.id === t.dataset.rid); if (!r) return; cur = r; $('on').value = r.name; $('ob').value = horsesOf(r); $('osug').innerHTML = ''; });
 function orderMsg() { const S = svcs(), L = Object.keys(ord).filter(i => ord[i] > 0).map(i => '• ' + S[i].n + ' × ' + ord[i] + (S[i].p ? ' (' + S[i].p + ')' : ''));
-  return ['Stable order — ' + D.event.name, 'Name: ' + $('on').value.trim(), 'Horse or box: ' + $('ob').value.trim(), ''].concat(L.length ? L : []).concat($('om').value.trim() ? ['', 'Note: ' + $('om').value.trim()] : []).join('\n'); }
+  return ['Stable order — ' + D.event.name, 'Name: ' + $('on').value.trim(), 'Horse or box: ' + $('ob').value.trim(), ''].concat(L.length ? L : []).concat(orderTotal() ? ['', 'Total: ' + fmtKD(orderTotal())] : []).concat($('om').value.trim() ? ['', 'Note: ' + $('om').value.trim()] : []).concat(['', 'Please send me the payment link.']).join('\n'); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-sv]'); if (!t) return; e.preventDefault(); const i = +t.dataset.sv; ord[i] = Math.max(0, Math.min(20, (ord[i] || 0) + +t.dataset.d)); const keep = { on: $('on').value, ob: $('ob').value, om: $('om').value }; orderView(); $('on').value = keep.on; $('ob').value = keep.ob; $('om').value = keep.om; });
 document.addEventListener('submit', e => { if (e.target.id !== 'of') return; e.preventDefault(); if (!Object.values(ord).some(q => q > 0) && !$('om').value.trim()) { $('ook').textContent = 'Choose something, or write what you need.'; return; }
   const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(orderMsg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ook').textContent = 'Press send in WhatsApp.'; });
