@@ -168,6 +168,7 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .hwhen{margin:18px 0 34px;font-size:17px;line-height:1.5;opacity:.85}
 .hgo{display:grid;gap:12px;max-width:520px}.hbtn{display:flex;align-items:center;gap:16px;background:var(--ivo);color:var(--mar);border-radius:18px;padding:18px 20px;text-decoration:none}
 .hbtn svg{width:34px;height:34px;flex:none}.hbtn b{display:block;font-size:20px}.hbtn small{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.hlink{display:inline-block;color:var(--ivo);font-weight:700;margin:0 0 14px}
 .homeln{display:inline-block;color:var(--ivo);opacity:.85;text-decoration:none;font-size:15px;margin-bottom:10px}
 .top h1.pg{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(38px,9vw,64px);line-height:1;margin:0 0 14px}
 .oform .lbl{display:block}.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
@@ -596,10 +597,12 @@ let ord = {};
 function homeView() { const ev = D.event; document.title = ev.name + ' · Stables';
   $('app').innerHTML = `<section class="hero"><div class="wrap"><p class="hk">Stables</p><h1 class="hshow">${esc(ev.name)}</h1><p class="hwhen">${esc(ev.dates)}<br>${esc(ev.venue)}</p>
     <div class="hgo"><a class="hbtn" href="#find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg><span><b>Find my box</b><small>Search your name or horse</small></span></a>
-    <a class="hbtn" href="#order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7V6a5 5 0 0 1 10 0v1h3l-1 14H5L4 7h3zm2 0h6V6a3 3 0 0 0-6 0v1z" fill="currentColor"/></svg><span><b>Order for my box</b><small>Shavings, hay and more from the stable manager</small></span></a></div></div></section>`; }
+    <a class="hbtn" href="#order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7V6a5 5 0 0 1 10 0v1h3l-1 14H5L4 7h3zm2 0h6V6a3 3 0 0 0-6 0v1z" fill="currentColor"/></svg><span><b>Order for my box</b><small>Shavings, hay and more from the stable manager</small></span></a>
+    <a class="hbtn" href="${waLink('Hello, I am a rider at ' + ev.name + '.')}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.3-1.3A10 10 0 1 0 12 2zm5.3 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z" fill="currentColor"/></svg><span><b>Message the stable manager</b><small>Chat on WhatsApp</small></span></a></div></div></section>`; }
+const waLink = t => 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(t);
 function orderView() { const ev = D.event, S = svcs(); document.title = 'Order · ' + ev.name;
   const me = cur && !cur.isClub ? cur : null, hs = me ? me.horses.filter(h => h.name).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', ') : '';
-  $('app').innerHTML = `<header class="top"><div class="wrap"><a class="homeln" href="#">← ${esc(ev.name)}</a><h1 class="pg">Order for my box</h1><p class="sub">Choose what you need. It goes to the stable manager on WhatsApp.</p></div></header>
+  $('app').innerHTML = `<header class="top"><div class="wrap"><a class="homeln" href="#">← ${esc(ev.name)}</a><h1 class="pg">Order for my box</h1><p class="sub">Choose what you need. It goes to the stable manager on WhatsApp.</p><a class="hlink" href="${waLink('Hello, I am a rider at ' + ev.name + '.')}" target="_blank" rel="noopener">Or message the stable manager</a></div></header>
   <main><div class="wrap"><form class="card oform" id="of">
     <label class="lbl">Your name<input class="in" id="on" autocomplete="name" value="${esc(me ? me.name : '')}" required></label>
     <label class="lbl">Horse or box<input class="in" id="ob" value="${esc(hs)}" placeholder="Like Cornetto, C-12" required></label>
