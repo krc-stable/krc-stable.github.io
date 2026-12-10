@@ -162,6 +162,19 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .lrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.lprev{height:56px;max-width:140px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
 .cprev{width:100%;overflow:hidden;border-radius:10px;border:1px solid var(--line);aspect-ratio:210/148.5;position:relative}.cprev .bcard{transform-origin:top left;position:absolute;top:0;left:0}
 .warnbox{background:#FFF6D6;border:2px solid #E9C75A;border-radius:12px;padding:12px;margin:10px 0}
+.hero{min-height:100vh;min-height:100svh;background:var(--mar);color:var(--ivo);display:flex;align-items:center;padding:48px 0}
+.hk{margin:0 0 10px;font-weight:700;letter-spacing:.5px;opacity:.8;font-size:16px}
+.hshow{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(52px,14vw,120px);line-height:.92;margin:0;letter-spacing:.5px;text-wrap:balance}
+.hwhen{margin:18px 0 34px;font-size:17px;line-height:1.5;opacity:.85}
+.hgo{display:grid;gap:12px;max-width:520px}.hbtn{display:flex;align-items:center;gap:16px;background:var(--ivo);color:var(--mar);border-radius:18px;padding:18px 20px;text-decoration:none}
+.hbtn svg{width:34px;height:34px;flex:none}.hbtn b{display:block;font-size:20px}.hbtn small{display:block;font-size:14px;color:var(--mut);margin-top:2px}
+.homeln{display:inline-block;color:var(--ivo);opacity:.85;text-decoration:none;font-size:15px;margin-bottom:10px}
+.top h1.pg{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(38px,9vw,64px);line-height:1;margin:0 0 14px}
+.oform .lbl{display:block}.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.svc{border:1px solid var(--line);border-radius:14px;background:#fff;display:flex;flex-direction:column;overflow:hidden}.svc.on{border:2px solid var(--mar)}
+.sv-n{border:0;background:none;text-align:left;padding:14px 14px 8px;font:inherit;color:inherit;cursor:pointer;flex:1}.sv-n b{display:block;font-size:16px;line-height:1.25}.sv-n small{display:block;color:var(--mut);margin-top:4px}
+.sv-q{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 10px;min-height:46px}.sv-q .add{color:var(--mar);font-weight:700;padding-left:4px}
+.sv-q button{width:36px;height:36px;border-radius:50%;border:0;background:var(--mar);color:var(--ivo);font-size:22px;line-height:1;cursor:pointer}.sv-q span{font-weight:800;font-size:18px}
 </style>
 </head>
 <body>
@@ -433,7 +446,7 @@ function riderView() {
   if (!barn || !barnBy(barn)) barn = lit[0] || D.barns[0].id;
   const P = plan(barnBy(barn));
   const ev = D.event;
-  $('app').innerHTML = `<header class="top"><div class="wrap"><h1 class="show">${esc(ev.name)}</h1><p class="when">${esc(ev.dates)} · ${esc(ev.venue)}</p>
+  $('app').innerHTML = `<header class="top"><div class="wrap"><a class="homeln" href="#">← ${esc(ev.name)}</a><h1 class="pg">${cur && cur.isClub ? 'Club boxes' : 'Find your box'}</h1>
     <div class="find"><div class="frow"><input id="q" type="search" autocomplete="off" placeholder="Name, horse or box" aria-label="Rider, horse or box"><label class="fbtn${cur && cur.isClub ? ' on' : ''}" title="Filter by club"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="currentColor"/></svg><span class="fl">${cur && cur.isClub ? esc(cur.name) : ''}</span><select id="fc" aria-label="Filter by club"><option value="">All clubs</option>${clubsIn().map(([c, n]) => `<option value="${esc(c)}" ${cur && cur.isClub && c === cur.name ? 'selected' : ''}>${esc(clubLabel(c))} (${n})</option>`).join('')}</select></label></div><div class="res" id="res"></div></div>
     ${D.sample ? '<p class="sample">Sample riders for the preview.</p>' : ''}</div></header>
   <main><div class="wrap${cur ? ' grid' : ''}">
@@ -443,10 +456,7 @@ function riderView() {
       <div class="legend"><span><i style="background:var(--mar)"></i>Your boxes</span><span><i style="background:var(--box);border:1px solid var(--line)"></i>Taken</span><span><i style="border:1px dashed var(--mut)"></i>Free</span></div></section>
     ${cur ? '<section class="card who" id="who">' + whoHtml() + '</section>' : ''}
   </div></main>
-  <section class="req" id="request"><div class="wrap"><h2>Message the stable manager</h2>
-    <form class="form" id="f"><label>Name<input id="fn" autocomplete="name" value="${esc(cur && !cur.isClub ? cur.name : '')}"></label>
-    <label>Message<textarea id="fm"></textarea></label>
-    <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ok" aria-live="polite"></p></form></div></section>
+
   `;
   const bw = $('bw'); if (bw && barnBy(barn).type === 'rows') bw.scrollLeft = bw.scrollWidth;
 }
@@ -456,10 +466,10 @@ function whoHtml() {
   const row = (p, title, tack) => p ? `<li class="${tack ? 'tack' : ''}"><span class="bxn"><b>${esc(lab(p.b, p.n))}</b><small>${tack ? 'Tack' : esc(barnBy(p.b).name)}</small></span><span><span class="nm">${esc(title)}</span><br><span class="sb">${esc(where(p.b, p.n))}</span></span><button data-barn="${esc(p.b)}">Show</button></li>` : `<li><span class="bxn"><b>—</b></span><span><span class="nm">${esc(title)}</span><br><span class="sb">Box not given yet</span></span></li>`;
   if (cur.isClub) return `<h2>${esc(cur.name)}</h2><p class="meta">${cur.riders.length} ${cur.riders.length === 1 ? 'rider' : 'riders'} · ${cur.horses.length} ${cur.horses.length === 1 ? 'horse' : 'horses'}</p>
     <ul class="hl">${cur.riders.map(r => `<li class="rgrp">${esc(r.name)}</li>` + r.horses.filter(h => h.name || h.box).map(h => parseBox(h.box) ? row(parseBox(h.box), h.name) : `<li><span class="bxn"><b>—</b><small>No box</small></span><span><span class="nm">${esc(h.name)}</span></span></li>`).join('')).join('')}</ul>
-    <div class="share"><button class="btn ghost" id="lk">Copy club link</button><a class="btn" href="#request">Message</a></div><p class="note" id="lkok"></p>`;
+    <div class="share"><button class="btn ghost" id="lk">Copy club link</button><a class="btn" href="#order">Order for the boxes</a></div><p class="note" id="lkok"></p>`;
   return `<h2>${esc(cur.name)}</h2><p class="meta">${[cur.club, cur.nat].filter(Boolean).map(esc).join(' · ')} · ${cur.horses.length} ${cur.horses.length === 1 ? 'horse' : 'horses'}</p>
     <ul class="hl">${cur.horses.map(h => row(parseBox(h.box), h.name)).join('')}${cur.tack ? row(parseBox(cur.tack), 'Tack room', 1) : ''}</ul>
-    <div class="share"><button class="btn ghost" id="lk">Copy my link</button><a class="btn" href="#request">Message</a></div><p class="note" id="lkok"></p>`;
+    <div class="share"><a class="btn" href="#order">Order for my box</a><button class="btn ghost" id="lk">Copy my link</button></div><p class="note" id="lkok"></p>`;
 }
 function search() {
   const raw = $('q').value, q = norm(raw), res = $('res'); if (!q) { res.innerHTML = ''; return; }
@@ -546,6 +556,7 @@ function adminView() {
       <label class="lbl">Dates<input class="in" data-f="e.dates" value="${esc(D.event.dates)}"></label>
       <label class="lbl">Venue<input class="in" data-f="e.venue" value="${esc(D.event.venue)}"></label>
       <label class="lbl">Stable manager WhatsApp number, with country code<input class="in" data-f="wa" inputmode="tel" value="${esc(D.wa)}" placeholder="965XXXXXXXX"></label>
+      <label class="lbl">Services riders can order, one per line, like Extra shavings bag = 3 KD<textarea class="in" data-f="services" style="min-height:160px">${esc(svcs().map(x => x.p ? x.n + ' = ' + x.p : x.n).join('\n'))}</textarea></label>
       <label class="lbl">Clubs, one per line, like KRA = Kuwait Riders Academy<textarea class="in" data-f="clubs" style="min-height:220px">${esc(clubList().map(c => (D.clubNames || {})[c] ? c + ' = ' + D.clubNames[c] : c).join('\n'))}</textarea></label>
     </div>`;
   }
@@ -564,6 +575,7 @@ function setF(path, v) {
   else if (p[0] === 's') { const s = D.barns[+p[1]].sections[+p[2]]; s[p[3]] = p[3] === 'name' ? v : Math.max(1, +v || 1); }
   else if (p[0] === 'e') D.event[p[1]] = v;
   else if (p[0] === 'wa') D.wa = v.replace(/[^\d]/g, '').replace(/^00/, '');
+  else if (p[0] === 'services') D.services = v.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [n, ...pr] = l.split('='); return pr.length && pr.join('=').trim() ? { n: n.trim(), p: pr.join('=').trim() } : { n: n.trim() }; });
   else if (p[0] === 'clubs') { const L = v.split('\n').map(s => s.trim()).filter(Boolean); D.clubs = L.map(l => l.split('=')[0].trim()).filter(Boolean); D.clubNames = {}; L.forEach(l => { const [c, ...n] = l.split('='); if (n.length && n.join('=').trim()) D.clubNames[c.trim()] = n.join('=').trim(); }); }
   else if (p[0] === 'kinds') D.kinds = v.split('\n').map(s => s.trim()).filter(Boolean);
   dirty = true; const sb = document.querySelector('[data-a="save"]'); if (sb) { sb.textContent = 'Save for riders'; sb.classList.add('dirty'); }
@@ -578,7 +590,31 @@ let tt; function toast(m) { let t = document.querySelector('.toast'); if (!t) { 
 function copy(txt, done) { navigator.clipboard.writeText(txt).then(() => toast(done), () => toast(txt)); }
 const baseUrl = () => SITE;
 
-function render() { if (ADMIN()) adminView(); else if (WANTADMIN()) loginView(); else riderView(); }
+const SVC0 = [{ n: 'Extra shavings bag' }, { n: 'Extra hay bale' }, { n: 'Box cleaning' }, { n: 'Extra water bucket' }, { n: 'Fan for the box' }, { n: 'Extra box for tack or feed' }];
+const svcs = () => D.services && D.services.length ? D.services : SVC0;
+let ord = {};
+function homeView() { const ev = D.event; document.title = ev.name + ' · Stables';
+  $('app').innerHTML = `<section class="hero"><div class="wrap"><p class="hk">Stables</p><h1 class="hshow">${esc(ev.name)}</h1><p class="hwhen">${esc(ev.dates)}<br>${esc(ev.venue)}</p>
+    <div class="hgo"><a class="hbtn" href="#find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg><span><b>Find my box</b><small>Search your name or horse</small></span></a>
+    <a class="hbtn" href="#order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7V6a5 5 0 0 1 10 0v1h3l-1 14H5L4 7h3zm2 0h6V6a3 3 0 0 0-6 0v1z" fill="currentColor"/></svg><span><b>Order for my box</b><small>Shavings, hay and more from the stable manager</small></span></a></div></div></section>`; }
+function orderView() { const ev = D.event, S = svcs(); document.title = 'Order · ' + ev.name;
+  const me = cur && !cur.isClub ? cur : null, hs = me ? me.horses.filter(h => h.name).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', ') : '';
+  $('app').innerHTML = `<header class="top"><div class="wrap"><a class="homeln" href="#">← ${esc(ev.name)}</a><h1 class="pg">Order for my box</h1><p class="sub">Choose what you need. It goes to the stable manager on WhatsApp.</p></div></header>
+  <main><div class="wrap"><form class="card oform" id="of">
+    <label class="lbl">Your name<input class="in" id="on" autocomplete="name" value="${esc(me ? me.name : '')}" required></label>
+    <label class="lbl">Horse or box<input class="in" id="ob" value="${esc(hs)}" placeholder="Like Cornetto, C-12" required></label>
+    <p class="lbl" style="margin-top:16px">What do you need?</p>
+    <div class="svcs">${S.map((x, i) => { const q = ord[i] || 0; return `<div class="svc${q ? ' on' : ''}"><button type="button" class="sv-n" data-sv="${i}" data-d="1"><b>${esc(x.n)}</b>${x.p ? `<small>${esc(x.p)}</small>` : ''}</button>
+      <div class="sv-q">${q ? `<button type="button" data-sv="${i}" data-d="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-sv="${i}" data-d="1" aria-label="More">+</button>` : '<span class="add">Add</span>'}</div></div>`; }).join('')}</div>
+    <label class="lbl" style="margin-top:16px">Anything else<textarea class="in" id="om" placeholder="Write it here" style="min-height:90px"></textarea></label>
+    <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ook" aria-live="polite"></p></form></div></main>`; }
+function orderMsg() { const S = svcs(), L = Object.keys(ord).filter(i => ord[i] > 0).map(i => '• ' + S[i].n + ' × ' + ord[i] + (S[i].p ? ' (' + S[i].p + ')' : ''));
+  return ['Stable order — ' + D.event.name, 'Name: ' + $('on').value.trim(), 'Horse or box: ' + $('ob').value.trim(), ''].concat(L.length ? L : []).concat($('om').value.trim() ? ['', 'Note: ' + $('om').value.trim()] : []).join('\n'); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-sv]'); if (!t) return; e.preventDefault(); const i = +t.dataset.sv; ord[i] = Math.max(0, Math.min(20, (ord[i] || 0) + +t.dataset.d)); const keep = { on: $('on').value, ob: $('ob').value, om: $('om').value }; orderView(); $('on').value = keep.on; $('ob').value = keep.ob; $('om').value = keep.om; });
+document.addEventListener('submit', e => { if (e.target.id !== 'of') return; e.preventDefault(); if (!Object.values(ord).some(q => q > 0) && !$('om').value.trim()) { $('ook').textContent = 'Choose something, or write what you need.'; return; }
+  const a = document.createElement('a'); a.href = 'https://wa.me/' + (D.wa || '') + '?text=' + encodeURIComponent(orderMsg()); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); $('ook').textContent = 'Press send in WhatsApp.'; });
+function route() { const h = location.hash.slice(1); return !h ? 'home' : h === 'order' ? 'order' : 'find'; }
+function render() { if (ADMIN()) adminView(); else if (WANTADMIN()) loginView(); else { const r = route(); if (r === 'home') { cur = null; homeView(); } else if (r === 'order') orderView(); else riderView(); } scrollTo(0, 0); }
 function loginView() {
   document.title = 'Organiser sign in';
   $('app').innerHTML = WHO ? `<header class="top"><div class="wrap"><p class="ev">${esc(D.event.name)}</p><h1>Organiser</h1><p class="sub">Sign in with your stable manager account.</p></div></header>
