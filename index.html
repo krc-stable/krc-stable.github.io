@@ -174,9 +174,10 @@ footer{padding:20px 0;color:var(--mut);font-size:13px}
 .oform .lbl{display:block}.osug{display:grid;gap:6px;margin:6px 0 4px}.osug:empty{display:none}
 .opick{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font:inherit;color:inherit;cursor:pointer}.opick b{display:block;font-size:16px}.opick small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.svcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
 .svc{border:1px solid var(--line);border-radius:14px;background:#fff;display:flex;flex-direction:column;overflow:hidden}.svc.on{border:2px solid var(--mar)}
-.sv-n{border:0;background:none;text-align:left;padding:14px 14px 8px;font:inherit;color:inherit;cursor:pointer;flex:1}.sv-n b{display:block;font-size:16px;line-height:1.25}.sv-n small{display:block;color:var(--mut);margin-top:4px}
-.sv-q{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 10px;min-height:46px}.sv-q .add{color:var(--mar);font-weight:700;padding-left:4px}
-.sv-q button{width:36px;height:36px;border-radius:50%;border:0;background:var(--mar);color:var(--ivo);font-size:22px;line-height:1;cursor:pointer}.sv-q span{font-weight:800;font-size:18px}
+.sv-n{border:0;background:none;text-align:left;padding:14px 14px 10px;min-height:66px;font:inherit;color:inherit;cursor:pointer;flex:1}.sv-n b{display:block;font-size:16px;line-height:1.25}.sv-n small{display:block;color:var(--mut);margin-top:4px}
+.sv-q{display:flex;align-items:center;justify-content:space-between;padding:0 10px 10px;min-height:46px}
+.sv-q .addb{width:100%;height:40px;border-radius:99px;border:2px solid var(--mar);background:none;color:var(--mar);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.sv-q button:not(.addb){width:40px;height:40px;border-radius:50%;border:0;background:var(--mar);color:var(--ivo);font-size:22px;line-height:1;cursor:pointer}.sv-q span{font-weight:800;font-size:18px}
 </style>
 </head>
 <body>
@@ -609,7 +610,7 @@ function orderView() { const ev = D.event, S = svcs(); document.title = 'Order �
     <label class="lbl">Horse or box<input class="in" id="ob" value="${esc(hs)}" placeholder="Like Cornetto, C-12" required></label>
     <p class="lbl" style="margin-top:16px">What do you need?</p>
     <div class="svcs">${S.map((x, i) => { const q = ord[i] || 0; return `<div class="svc${q ? ' on' : ''}"><button type="button" class="sv-n" data-sv="${i}" data-d="1"><b>${esc(x.n)}</b>${x.p ? `<small>${esc(x.p)}</small>` : ''}</button>
-      <div class="sv-q">${q ? `<button type="button" data-sv="${i}" data-d="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-sv="${i}" data-d="1" aria-label="More">+</button>` : '<span class="add">Add</span>'}</div></div>`; }).join('')}</div>
+      <div class="sv-q">${q ? `<button type="button" data-sv="${i}" data-d="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-sv="${i}" data-d="1" aria-label="More">+</button>` : `<button type="button" class="addb" data-sv="${i}" data-d="1">+ Add</button>`}</div></div>`; }).join('')}</div>
     <label class="lbl" style="margin-top:16px">Anything else<textarea class="in" id="om" placeholder="Write it here" style="min-height:90px"></textarea></label>
     <div class="share"><button class="btn" type="submit">Send on WhatsApp</button></div><p class="ok" id="ook" aria-live="polite"></p></form></div></main>`; }
 function horsesOf(r) { return r.horses.filter(h => h.name).map(h => h.name + (h.box ? ' · ' + h.box : '')).join(', '); }
